@@ -22,6 +22,7 @@ export function createCameraPanel({changed=()=>{},notice=()=>{}}={}){
   $('camera-preview-toggle').setAttribute('aria-pressed',String(previews));
   for(const [id,p] of portals){const camera=report?.cameras.find(c=>c.id===id);p.button.querySelector('small').textContent=lastFailed?'Verbindung zum Mac prüfen':cameraStatus(camera);p.button.dataset.ready=String(camera?.status==='ready');p.portal.dataset.ready=String(camera?.status==='ready');p.badge.textContent=report?.demo?'DEMO':camera?.status==='ready'?'LIVE':'OFFLINE';}
   if(dialog.open){
+   $('camera-ambilight').hidden=selected!=='usb';
    $('camera-title').textContent=cameraDefinitions.find(d=>d.id===selected).label;
    const mode=paused?'PAUSIERT':delay?'RÜCKBLICK':'LIVE';$('camera-mode').textContent=(report?.demo?'DEMO · ':'')+mode;$('camera-stamp').dataset.mode=paused?'paused':delay?'replay':'live';
    const stamp=paused?pauseAt:Math.min(serverNow(),c?.latestAt||serverNow())-delay*1000;$('camera-frame-time').textContent='≈ '+new Date(stamp).toLocaleTimeString('de-DE');

@@ -1,3 +1,15 @@
+# Neue Show-Ansichten in v0.22
+
+Zusätzlich zu Raumkino, Wetter, Raumüberblick, Viersen und eigenen Texten gibt es:
+
+- **Dein Tageslicht:** berechneter Sonnenauf-/untergang für Viersen, Tageslichtdauer und verbleibende Minuten. Kommt mit den vorhandenen Open-Meteo-Daten; keine Standortabfrage im Browser.
+- **Deine Systeme:** iDRAC-Ein/Aus-Status, Proxmox-CPU, RAM, bestätigte Leistungsaufnahme und aktive Gäste. Fehlende oder veraltete Werte bleiben als unbekannt gekennzeichnet. Kein Hochrechnen des Verbrauchs bei ausgeschaltetem Server.
+- **Lichtstimmung:** gemeldete WiZ-/Tapo-Farben und Ambilight-Status. Hue ohne Anbindung bleibt unbekannt. Einstieg zur Kalibrierung unter /ambilight.
+
+Alles ist unter ⚙ einzeln abschaltbar. Die Uhr und Anwesenheit bleiben sichtbar; die Raumfahrt bleibt Teil jeder Runde. System- und Ambilight-Daten werden alle 30 Sekunden aktualisiert, Lichtwerte über die bestehende Geräteabfrage. Die Lichtseite schaltet selbst keine Geräte. Der ursprüngliche Kinomodus unter /room bleibt separat.
+
+---
+
 # Showmodus · v0.21
 
 Die neue Daueranzeige für dein Fire-Tablet und deinen zweiten Monitor: **`/show`**. Das ursprüngliche **`/room`** bleibt das reine Raumkino. Beides ist auf Home und in Devices erreichbar. Die Hauptnavigation hat weiter vier Kategorien.

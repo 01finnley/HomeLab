@@ -1,3 +1,17 @@
+# Update auf v0.22 · Beamer-Ambilight & mehr Show-Ansichten
+
+1. Auf dem Mac mini die alte Instanz ordentlich beenden. Neue ZIP dorthin kopieren und vollständig in einen neuen Projektordner entpacken.
+2. `.env`, `certs/`, den gesamten `data/`-Ordner sowie bei Bedarf `services.json`, eigene `show.json`, Secret-Dateien und `logs/` übernehmen. `.env` weiter mit Modus 600 schützen. Kalibrierungen liegen künftig in `data/ambilight.json`.
+3. In einem neuen Ordner die bisherigen Helfer auf dem Mac mini wie bisher einrichten: `npm run devices:setup`, `npm run presence:setup`, `npm run presence:usb:setup`, bei Mikrofon-Nutzung `npm run presence:audio:setup`, bei Ereignisvideos `npm run presence:record:setup`. UIDs und Zugangsdaten bleiben gültig. Die bisherigen Swift-Helfer sind unverändert; wer die Programmdateien im bestehenden Mac-mini-Ordner aktualisiert, kann sie behalten.
+4. Für Ambilight **zusätzlich `npm run ambilight:setup` auf dem Mac mini** ausführen. Vorhandene Webcam-Freigaben reichen; der neue Helfer liest nur die bereits vorhandenen Bilder. Keine MacBook-Umgebungen/Binärdateien kopieren.
+5. `npm start`, gegebenenfalls LaunchAgent auf den neuen Ordner umstellen und Browser vollständig neu laden. `/ambilight` öffnen, Leinwand kalibrieren, speichern und den Schalter einschalten. Einzelheiten: [AMBILIGHT.md](AMBILIGHT.md).
+
+Es gibt keine neuen Pflichtpasswörter. Ambilight benötigt die bestehende WiZ-Steuerfreigabe, Kameraansicht und konfigurierte Logitech-Kamera. Die neuen .env-Werte AMBILIGHT_ENABLED und AMBILIGHT_FPS sind optional; der Modus startet unabhängig davon immer aus. Nur WiZ wird synchronisiert. Die Präsenzautomatik überspringt dabei gezielt WiZ, während Tapo und Erkennung weiterlaufen. Manuelle WiZ-Änderungen beenden die Synchronisierung.
+
+**Showmodus:** `/show` bietet zusätzlich Sonnenzeiten/Tageslicht, Live-Systemwerte und Lichtstimmung mit Ambilight-Status. Diese neuen Ansichten lassen sich unter ⚙ einzeln ausblenden; bestehende Inhalte und eigene Texte bleiben erhalten. `/room` bleibt das reine Raumkino. Journal-Schalter, 48-Stunden-Bereinigung, Aufnahmen, Kamera-Rückblick, alle Managementfunktionen und die vier Hauptkategorien sind weiter enthalten.
+
+---
+
 # Update auf v0.21 · Showmodus & Journal-Schalter
 
 1. Alte App **auf dem Mac mini** ordentlich beenden. Neue ZIP vom MacBook zum Mac mini kopieren und in einen neuen Ordner entpacken.

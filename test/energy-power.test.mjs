@@ -55,8 +55,8 @@ test('background intervals bypass a long UI cache and stop costs while off, unkn
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'idrac-power-collector-'));
  const c=makeConfig({POLL_SECONDS:'120'},root);c.energyPoll=.5;
  fs.mkdirSync(c.energyDirectory,{recursive:true});fs.writeFileSync(path.join(c.energyDirectory,'tariffs.json'),JSON.stringify({version:1,tariffs:[{from:0,price:.4}]}));
- let phase='on',calls=0;const p=demoProviders(),original=p.idrac;
- p.idrac=async()=>{calls++;if(phase==='failure')throw new Error('offline');return {...await original(),power:phase};};
+ let phase='on',calls=0,holdResume=false,resumeReads=0,releaseResume=null;const p=demoProviders(),original=p.idrac;
+ p.idrac=async()=>{if(holdResume&&resumeReads++>0)await new Promise(resolve=>releaseResume=resolve);calls++;if(phase==='failure')throw new Error('offline');return {...await original(),power:phase};};
  const server=createApp(c,p);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port;c.hosts.push(new URL(base).host);
  const report=async()=>await(await fetch(base+'/api/energy?range=today')).json();
  const until=async(predicate)=>{const deadline=Date.now()+4000;while(!predicate()&&Date.now()<deadline)await new Promise(r=>setTimeout(r,20));assert.ok(predicate(),'automatic collector should obtain a fresh chassis reading');};
@@ -66,7 +66,9 @@ test('background intervals bypass a long UI cache and stop costs while off, unkn
   // Status reads must see the fresh off result despite POLL_SECONDS=120.
   const status=await(await fetch(base+'/api/status')).json();assert.equal(status.idrac.data.power,'off');assert.equal(status.history.at(-1).power,null);
   for(const state of ['unknown','failure']){phase=state;next=calls+1;await until(()=>calls>=next);r=await report();assert.equal(r.latest.power,'unknown');assert.equal(r.summary.cost,active.summary.cost);}
-  phase='on';next=calls+1;await until(()=>calls>=next);assert.equal((await report()).summary.cost,active.summary.cost);
-  next=calls+1;await until(()=>calls>=next);assert.ok((await report()).summary.cost>active.summary.cost);
- }finally{await new Promise(resolve=>server.close(resolve));fs.rmSync(root,{recursive:true,force:true});}
+  // Hold the second resumed reading until the first has been inspected. A slow HTTP
+  // response must not accidentally include another valid interval under test load.
+  holdResume=true;phase='on';next=calls+1;await until(()=>calls>=next);assert.equal((await report()).summary.cost,active.summary.cost);
+  next=calls+1;holdResume=false;releaseResume?.();await until(()=>calls>=next);assert.ok((await report()).summary.cost>active.summary.cost);
+ }finally{holdResume=false;releaseResume?.();await new Promise(resolve=>server.close(resolve));await server.finalize();fs.rmSync(root,{recursive:true,force:true});}
 });

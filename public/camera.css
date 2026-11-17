@@ -10,8 +10,4 @@
 @media(max-width:700px) and (max-height:740px){.observatory[data-chapter=devices][data-room-mode=room] .devices-library{bottom:302px}.observatory[data-chapter=devices][data-room-mode=room] .device-console{height:195px}.observatory[data-chapter=devices][data-room-mode=room]:not([data-room-focus=true]) #universe{height:calc(100% - 644px)}}
 
 .camera-portal{transition:opacity .3s,transform .14s linear}@media(prefers-reduced-motion:reduce){.camera-portal{transition:none}}
-
-camera-image[src^="/api/cameras/tablet/"],
-.camera-portal img[src^="/api/cameras/tablet/"] {
-  transform: rotate(180deg);
-}
+.camera-actions .camera-ambilight{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff27;border-radius:14px;background:#ffffff07;color:#d8e8f2;font-size:12px;padding:10px 14px;min-height:42px;text-decoration:none}.camera-ambilight:hover{background:#ffffff14}.camera-ambilight:focus-visible{outline:2px solid #d9ecf9;outline-offset:3px}

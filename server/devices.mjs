@@ -42,7 +42,7 @@ export function runTapo(c,command=null,{spawnProcess=spawn}={}){
  });
 }
 export function createDevices(c,{wiz=wizRequest,tapo=runTapo,now=Date.now}={}){
- const cache=new Map(),pending=new Map(),busy=new Set(),lastWrite=new Map();let closed=false;
+ const cache=new Map(),pending=new Map(),busy=new Set(),lastWrite=new Map();let closed=false,wizLease=null,lastStreamWrite=-Infinity;
  const entry=id=>({...deviceDefinitions.find(d=>d.id===id),host:id==='wiz'?c.wizHost:id==='tapo'?c.tapoHost:null,availability:'waiting',message:'Status wird geladen',state:emptyLight(),sampledAt:null,checkedAt:null,capabilities:id==='hue'?noCaps:id==='wiz'?wizCaps:caps,controllable:(c.demo||c.devicesActions)===true&&id!=='hue'});
  const demo=new Map([['wiz',{on:true,brightness:68,rgb:[111,172,255],kelvin:null,mode:'color',effect:null}],['tapo',{on:true,brightness:78,rgb:[255,174,105],kelvin:3200,mode:'white',effect:null}]]);
  async function read(id){const e=cache.get(id)||entry(id),stamp=now();
@@ -56,11 +56,30 @@ export function createDevices(c,{wiz=wizRequest,tapo=runTapo,now=Date.now}={}){
   const p=read(id).then(r=>{if(!closed)cache.set(id,r);return r;}).finally(()=>pending.delete(id));pending.set(id,p);return p;
  }
  return {async inspect(id){if(!['wiz','tapo'].includes(id))throw new ServiceError('Ungültiges Lichtziel.',400);return refresh(id,true);},async snapshot({fresh=false}={}){const devices=await Promise.all(deviceDefinitions.map(d=>refresh(d.id,fresh)));return {version:1,generatedAt:now(),demo:c.demo===true,pollSeconds:10,devices};},
-  async control(value,{before=()=>{},after=()=>{}}={}){const cmd=lightCommand(value),id=cmd.id;if(!c.demo&&(!c.devicesEnabled||!c.devicesActions))throw new ServiceError('Lichtsteuerung in .env deaktiviert.',403);if(busy.has(id)||now()-(lastWrite.get(id)??-Infinity)<900)throw new ServiceError('Dieses Licht wird gerade aktualisiert. Kurz warten.',409);
+  async control(value,{before=()=>{},after=()=>{}}={}){const cmd=lightCommand(value),id=cmd.id;if(!c.demo&&(!c.devicesEnabled||!c.devicesActions))throw new ServiceError('Lichtsteuerung in .env deaktiviert.',403);if(id==='wiz'&&wizLease)throw new ServiceError('Ambilight steuert WiZ. Zuerst die Synchronisierung beenden.',409);if(busy.has(id)||now()-(lastWrite.get(id)??-Infinity)<900)throw new ServiceError('Dieses Licht wird gerade aktualisiert. Kurz warten.',409);
    if(pending.has(id))throw new ServiceError('Der Lichtstatus wird gerade aktualisiert. Kurz warten.',409);const current=cache.get(id);if(!current||now()-current.checkedAt>=30000)throw new ServiceError('Lichtstatus zuerst aktualisieren.',409);if(current.availability!=='online')throw new ServiceError(current.message,503);busy.add(id);let sent=false;try{if(cmd.kelvin!==undefined&&!current.capabilities.temperature)throw new ServiceError('Dieses Licht meldet keine native Weißtemperatur. RGB-Farbe verwenden.',422);if(!current.state.on&&cmd.on!==true&&['rgb','kelvin','brightness'].some(k=>cmd[k]!==undefined))throw new ServiceError('Zum Ändern der Lichtfarbe zuerst einschalten.',409);await before(cmd);sent=true;lastWrite.set(id,now());
     if(c.demo){const state=demo.get(id);if(cmd.on!==undefined)state.on=cmd.on;if(cmd.brightness!==undefined)state.brightness=cmd.brightness;if(cmd.rgb){state.rgb=cmd.rgb.slice();state.kelvin=null;state.mode='color';state.effect=null;}if(cmd.kelvin){state.kelvin=cmd.kelvin;state.rgb=kelvinToRgb(cmd.kelvin);state.mode='white';state.effect=null;}}
     else if(id==='wiz'){const result=await wiz(c.wizHost,'setPilot',wizParams(cmd));if(result.success!==true)throw new ServiceError('WiZ bestätigt die Lichtänderung nicht.',502);}else {const state=await tapo(c,cmd);const confirmed={...current,state,availability:'online',message:'Lokal verbunden',sampledAt:now(),checkedAt:now()};cache.set(id,confirmed);}
     if(id!=='tapo'||c.demo)cache.delete(id);const result=id==='tapo'&&!c.demo?cache.get(id):await refresh(id,true,true);if(result.availability!=='online')throw new ServiceError('Befehl gesendet; aktueller Lichtstatus noch nicht bestätigt. Erneut aktualisieren.',502);await after(cmd,'accepted');return {generatedAt:now(),message:c.demo?'Demo-Licht aktualisiert':'Gerätestatus nach der Änderung ausgelesen',device:result};
    }catch(err){if(sent){cache.delete(id);try{await after(cmd,'failed-or-unknown');}catch{}}throw err;}finally{busy.delete(id);}},
-  close(){closed=true;cache.clear();}};
+  claimWiz(){
+   if(closed||!c.demo&&(!c.devicesEnabled||!c.devicesActions))throw new ServiceError('WiZ-Steuerung in .env nicht freigegeben.',403);
+   if(wizLease||busy.has('wiz')||pending.has('wiz'))throw new ServiceError('WiZ wird gerade bedient. Kurz warten.',409);
+   const d=cache.get('wiz');if(d?.availability!=='online'||now()-d.sampledAt>30000)throw new ServiceError('WiZ zuerst verbinden.',503);
+   const token=Symbol('ambilight');wizLease=token;return {token,state:structuredClone(d.state)};
+  },
+  releaseWiz(token){if(wizLease===token)wizLease=null;},
+  async streamWiz(token,value,{guard=()=>true,restore=false}={}){
+   if(closed||!token||token!==wizLease||guard()!==true)throw new ServiceError('Ambilight-Befehl verworfen.',409);
+   if(busy.has('wiz')||pending.has('wiz')||!restore&&now()-lastStreamWrite<180)throw new ServiceError('WiZ wird gerade aktualisiert.',409);
+   const d=cache.get('wiz');if(!d)throw new ServiceError('WiZ-Status fehlt.',503);
+   let params,state;if(restore){state=structuredClone(value);params={state:state.on};if(Number.isInteger(state.brightness))params.dimming=state.brightness;if(state.effect)params.sceneId=state.effect;else if(state.kelvin){params.temp=state.kelvin;params.sceneId=0;}else if(state.rgb)[params.r,params.g,params.b]=state.rgb;}
+   else{const cmd=lightCommand({id:'wiz',on:true,rgb:value.rgb,brightness:value.brightness});params=wizParams(cmd);state={on:true,rgb:cmd.rgb,brightness:cmd.brightness,kelvin:null,effect:null,mode:'color'};}
+   busy.add('wiz');try{
+    if(guard()!==true)throw new ServiceError('Ambilight-Befehl verworfen.',409);
+    lastStreamWrite=now();if(c.demo)demo.set('wiz',structuredClone(state));else{const ack=await wiz(c.wizHost,'setPilot',params,650);if(ack.success!==true)throw new ServiceError('WiZ bestätigt Ambilight nicht.',502);}
+    cache.set('wiz',{...d,state,availability:'online',message:restore?'Lichtzustand wiederhergestellt':'Ambilight-Befehl bestätigt',sampledAt:now()});return {at:now()};
+   }finally{busy.delete('wiz');}
+  },
+  close(){closed=true;wizLease=null;cache.clear();}};
 }

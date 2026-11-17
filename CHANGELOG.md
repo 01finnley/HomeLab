@@ -1,3 +1,13 @@
+# v0.22 · 02.11.2026
+
+- Beamer-Ambilight unter /ambilight: ausschließlich Logitech-USB → WiZ, mit vierpunktiger, perspektivischer Leinwandkalibrierung und einer Startvorlage aus dem bereitgestellten Foto.
+- Lokaler Swift-Helfer für Core-Image-Farbmittelwerte und optionale Vision-Rechteckvorschläge. Keine neue Kamera-/Mikrofonaufnahme durch den Helfer, keine Bildspeicherung durch Ambilight.
+- Gamma-bewusstes Mitteln, Rand-/Schwarzbalkenbehandlung, Farbstärke, einstellbare Glättung, feste Helligkeitsobergrenze und optionales Folgen der Bildhelligkeit.
+- Reservierter, bestätigter WiZ-Schnellpfad, keine Tapo-/Hue-Synchronisierung. Manuelle WiZ-Aktionen stoppen zuerst Ambilight. Präsenz überspringt nur WiZ, solange es reserviert ist.
+- Schalter, Quellenausfall-/Formatprüfung, geordnete Abschaltung und Wiederherstellung des vorherigen Lichtzustands; keine automatische Aktivierung nach Neustart.
+- Showmodus um Tageslicht/Sonnenzeiten, Systemwerte und Lichtstimmung erweitert, jeweils ausblendbar.
+- Alle bisherigen Anzeigen, Journal-/Aufnahmefunktionen, 48-Stunden-Bereinigung, Energie, Editor, Galaxie, iDRAC/Proxmox und vier Hauptkategorien bleiben enthalten.
+
 # v0.21 · 30.10.2026
 
 - Separater Showmodus unter /show; ursprüngliches Raumkino unter /room bleibt erhalten.

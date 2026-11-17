@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createShow,weatherData,readShowCards,WEATHER_URL} from '../server/show.mjs';
-import {showPreferences,createShowTimeline,weatherWords,slideList,CITY_STORIES} from '../public/show-model.mjs';
+import {showPreferences,createShowTimeline,weatherWords,slideList,CITY_STORIES,daylightOverview,systemOverview} from '../public/show-model.mjs';
 import {createPresenceJournal} from '../server/presence-journal.mjs';
 import {createApp} from '../server/app.mjs';
 import {makeConfig} from '../server/config.mjs';
@@ -16,9 +16,9 @@ function fixture(t,extra={},recorder=null){const root=fs.mkdtempSync(path.join(o
 
 test('show slideshow keeps room as anchor, allows all optional pages to be hidden, and normalizes preferences',()=>{
  const prefs=showPreferences({seconds:1,weather:false});assert.equal(prefs.seconds,35);assert.equal(prefs.weather,false);assert.equal(prefs.city,true);
- assert.deepEqual(slideList(showPreferences({weather:false,brief:false,city:false,notes:false}),[{id:'note-0'}]).map(s=>s.id),['room']);
+ assert.deepEqual(slideList(showPreferences({weather:false,brief:false,city:false,notes:false,daylight:false,system:false,lights:false}),[{id:'note-0'}]).map(s=>s.id),['room']);
  const t=createShowTimeline(showPreferences({seconds:20}));for(let i=0;i<39;i++)t.tick(1);assert.equal(t.snapshot().slide.id,'room');t.tick(1);assert.equal(t.snapshot().slide.id,'weather');assert.equal(t.snapshot().progress,0);for(let i=0;i<50;i++)t.tick(1,true);assert.equal(t.snapshot().slide.id,'weather');
- t.move(-1);assert.equal(t.snapshot().slide.id,'room');t.move(-1);assert.equal(t.snapshot().slide.id,'city');t.configure(showPreferences({city:false}));assert.equal(t.snapshot().slide.id,'room');t.tick(600);assert.ok(t.snapshot().progress<=.05);t.tick(NaN);assert.ok(Number.isFinite(t.snapshot().progress));
+ t.move(-1);assert.equal(t.snapshot().slide.id,'room');t.move(-1);assert.equal(t.snapshot().slide.id,'lights');t.select('city');t.configure(showPreferences({city:false}));assert.equal(t.snapshot().slide.id,'room');t.tick(600);assert.ok(t.snapshot().progress<=.05);t.tick(NaN);assert.ok(Number.isFinite(t.snapshot().progress));
  const c=createShowTimeline(showPreferences(),[{id:'note-0',label:'Eigener Text'}]);c.select('note-0');assert.equal(c.snapshot().slide.id,'note-0');assert.ok(CITY_STORIES.every(c=>c.url.startsWith('https://')&&c.source));
 });
 test('weather validates numeric model data, preserves missing fields and uses UTC timestamps across DST',()=>{
@@ -62,4 +62,12 @@ test('show routes and journal settings require LAN Host Origin CSRF and exact pa
  for(const body of [{enabled:'false'},{enabled:false,path:'../'},null,[],{}])assert.equal((await fetch(route,{method:'POST',headers,body:JSON.stringify(body)})).status,400);
  r=await fetch(route,{method:'POST',headers,body:'{"enabled":false}'});assert.equal(r.status,200);assert.equal((await r.json()).enabled,false);assert.equal((await(await fetch(base+'/api/presence/journal')).json()).enabled,false);
  r=await fetch(route,{method:'POST',headers:{...headers,Origin:'http://evil.invalid'},body:'{"enabled":true}'});assert.equal(r.status,403);r=await fetch(route,{method:'POST',headers,body:'{"enabled":true}'});assert.equal(r.status,200);assert.equal((await r.json()).enabled,true);assert.equal((await fetch(base+'/server/show.mjs')).status,404);
+});
+
+test('expanded show adds daylight, systems and lighting without dropping existing content',()=>{
+ const list=slideList(showPreferences());assert.deepEqual(list.map(s=>s.id),['room','weather','daylight','brief','system','city','lights']);const old=showPreferences({seconds:20,city:false});assert.equal(old.daylight,true);assert.equal(old.system,true);assert.equal(old.city,false);
+});
+test('daylight and system summaries keep missing/stale data unknown',()=>{
+ assert.equal(daylightOverview(null,{now:start}),null);const day=daylightOverview({data:{days:[{at:start,sunrise:start-3600000,sunset:start+3600000}]}},{now:start});assert.equal(day.progress,.5);assert.equal(day.next,'sunset');assert.equal(day.minutes,60);
+ const r={timestamp:start,idrac:{ok:true,data:{power:'on'}},history:[{cpu:.25,memory:.5,power:150,serverPower:'on',running:3}]};assert.equal(systemOverview(r,{now:start}).watts,150);assert.equal(systemOverview({...r,idrac:{ok:true,data:{power:'off'}}},{now:start}).cpu,null);assert.equal(systemOverview(r,{now:start+100000}).cpu,null);assert.equal(systemOverview({...r,history:[{serverPower:'off',power:999}]},{now:start}).watts,null);
 });

@@ -3,7 +3,7 @@ import {ServiceError} from './providers.mjs';
 import {createUSBCamera,fuseCameraDetections} from './presence-usb.mjs';
 import {createPresenceAudio} from './presence-audio.mjs';
 import {estimatedRoomPositions} from './presence-position.mjs';
-export function createPresence(c,devices,{now=Date.now,frame=cameraFrame,detect=detectPerson,audio=null,usb=null,audit=()=>{},observe=()=>{}}={}){
+export function createPresence(c,devices,{now=Date.now,frame=cameraFrame,detect=detectPerson,audio=null,usb=null,audit=()=>{},observe=()=>{},blocked=()=>false}={}){
  const enabled=c.demo||c.presenceEnabled===true,actions=enabled&&(c.demo||c.presenceActions===true)&&c.devicesEnabled&&c.devicesActions;
  const sound=audio||createPresenceAudio(c,{now}),secondary=usb||createUSBCamera(c,{now});
  let cameraReports=[];const imageHashes=new Map();
@@ -20,17 +20,18 @@ export function createPresence(c,devices,{now=Date.now,frame=cameraFrame,detect=
  }
  function snapshot(){return {version:1,audio:sound.snapshot(),cameras:cameraReports.map(r=>({...r})),enabled,demo:!!c.demo,actions,intervalMS:c.presenceIntervalMS||1000,positions:state.occupancy==='present'&&now()-lastFresh<=6500?positions:[],positionEstimated:true,occupancy:state.occupancy,phase:fault?'fault':pausedUntil>now()?'paused':!actions&&enabled?'observe':state.phase,checkedAt:state.checkedAt,seenAt:state.seenAt,confidence:state.confidence,persons:state.persons,message:fault||state.message,pausedUntil:pausedUntil>now()?pausedUntil:null,absenceSeconds:emptySince===null?0:Math.max(0,Math.floor((now()-emptySince)/1000)),emptySeconds:c.presenceEmptySeconds||10,dimSeconds:c.presenceDimSeconds||3,dimLevel:c.presenceDimLevel||15,targets:c.presenceTargets||['wiz','tapo'],events:[...events]};}
  async function command(cmd,revision){
-  const valid=()=>{if(closed||epoch!==revision||pausedUntil>now()||fault||now()-lastFresh>8000)throw new ServiceError('Präsenzaktion verworfen: neuerer Zustand oder kein frisches Kamerabild.',409);};
+  const valid=()=>{if(closed||epoch!==revision||pausedUntil>now()||fault||blocked(cmd.id)||now()-lastFresh>8000)throw new ServiceError('Präsenzaktion verworfen: neuerer Zustand oder kein frisches Kamerabild.',409);};
   valid();try{await devices.control(cmd,{before:async value=>{valid();await audit({target:{kind:'light',...value},source:'presence',result:'requested',demo:!!c.demo});},after:(value,result)=>audit({target:{kind:'light',...value},source:'presence',result,demo:!!c.demo})});}catch(error){writeFailed=error.status!==409;throw error;}
  }
  async function apply(present,revision){
   if(!actions||fault||pausedUntil>now())return;
-  const targets=c.presenceTargets||['wiz','tapo'];
+  const targets=(c.presenceTargets||['wiz','tapo']).filter(id=>!blocked(id));for(const id of c.presenceTargets||['wiz','tapo'])if(blocked(id))owned.delete(id);
   if(present&&targets.every(id=>{const r=owned.get(id);return r&&!r.dimmed&&!r.off||retryRead.get(id)>now();}))return;
   if(!present&&targets.every(id=>!owned.has(id)||owned.get(id).off))return;
   // Every transition reads fresh light states; human controls use the same device lock.
   const report=devices.inspect?null:await devices.snapshot({fresh:true});
-  for(const id of c.presenceTargets||['wiz','tapo']){
+  for(const id of targets){
+   if(blocked(id))continue;
    if(closed||epoch!==revision||now()-lastFresh>8000)return;
    if(retryRead.get(id)>now())continue;
    const d=devices.inspect?await devices.inspect(id):report.devices.find(d=>d.id===id);

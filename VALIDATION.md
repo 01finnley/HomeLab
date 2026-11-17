@@ -1,3 +1,20 @@
+# Prüfung v0.22 · 02.11.2026
+
+- Neue Ambilight-/Show-Prüfungen nach letzten Anpassungen: **24/24 bestanden**. Tapo-Python-Helfertests **8/8 bestanden**. JavaScript-Syntaxprüfung bestanden. Abschließende vollständige Node-Suite: **222/222 bestanden** (vier Testdateien parallel).
+- Geprüft: vier konvexe Leinwand-Ecken, Eingabegrenzen, lineare Farbmischung/Glättung, Helligkeitsobergrenze, dunkle Szenen, ausdrücklicher Start, immer ausgeschaltet nach Neustart, private Kalibrierung, gleichzeitige Erkennungsanfragen, Ausfälle und Bildformatwechsel. Nur WiZ reserviert; Tapo und bestehende Präsenzregeln bleiben unabhängig. Manuelle WiZ-Bedienung beendet die Synchronisierung ohne nachträgliches Überschreiben. Ausstehende Bildauswertung kann nach Stopp keinen Farbbefehl mehr senden.
+- HTTP-Routen mit bestehendem LAN-/Host-/Origin-/CSRF-Schutz geprüft; keine frei wählbaren Kameraadressen/Lichtziele, Bilddaten oder privaten Datenordner im Status. WiZ-Schnellpfad mit bestätigten UDP-Antworten, Mindestabstand und ohne unzutreffende RGB-Parameter geprüft. Hardwarebefehle wurden dabei simuliert.
+- Neuer Swift-Farbhelfer auf dem MacBook kompiliert, ad-hoc signiert und ohne Kamera-/Mikrofonzugriff geprüft. Echte Bildverarbeitung mit synthetischen JPEGs: blaues Auswahlfeld vor weißem Außenbereich bleibt blau, Schwarz bleibt Schwarz, Rot/Blau ergibt den erwarteten linearen Mittelwert. Aufgewärmte JPEG-Auswertung in Stichproben etwa **94–248 ms**; keine Messung der kompletten Hardwarekette.
+- Das vom Nutzer bereitgestellte Zimmerfoto wurde offline ausgewertet: Perspektivausschnitt liefert RGB 115/139/166. Die Rechteckerkennung fand wegen der teilweise verdeckten Leinwand keinen brauchbaren Vorschlag. Foto-Vorlage und manuelle Ecken bleiben deshalb ausdrücklich verfügbar; kein automatischer Treffer behauptet. Foto nicht im Paket.
+- Browserprüfung ausschließlich mit synthetischer Kamera und simulierten Lichtern: Ein/Aus, Wiederherstellung, gespeicherte Auswahl, Pfeiltasten und Ziehen der Ecken, neue Show-Seiten, Inhalte-Schalter. Desktop 1440×1000 / 1440×1200 und Handy 390×844, keine horizontale Überbreite, keine Konsolenfehler. Neue Seiten: Sonnenzeiten, Systemwerte und Lichtstimmung. Bestehendes Raumkino und bestehende Show-Inhalte bleiben enthalten.
+- Eine ältere zeitabhängige Energieprüfung erhielt eine Wartebarriere für den zweiten Wiederanlauf-Messwert. Damit kann ein langsamer HTTP-Abruf keinen bereits zusätzlich berechneten gültigen Messwert als falschen Zwischenstand behandeln. Die Energieberechnung wurde nicht verändert.
+- Keine MacBook-Webcam oder Mikrofone geöffnet, keine echten Lampen-, Server- oder VM-Aktionen. Der tatsächliche Logitech→Mac mini→WiZ-Takt, Weißabgleich und WLAN-Reaktion müssen am Zielgerät beurteilt werden; kein latenzfreier Betrieb behauptet.
+
+- Frisch entpackte ZIP erfolgreich gestartet: bestehende Seiten, neue Show-Abschnitte, Kalibrierung, WiZ-Synchronisierung, unabhängige Tapo-Steuerung, manuelle WiZ-Priorität, Aus-Schalter, geschützte private Pfade und CSRF. Nach Neustart bleibt die Kalibrierung erhalten und Ambilight aus. Bestehende 151 Paketdateien bleiben vorhanden; insgesamt 161 freigegebene Dateien, bytegleich mit der sauberen Quellkopie, ZIP-CRC und SHA-256 geprüft.
+
+Die ZIP enthält weder .env noch CA, private Bilder, Aufnahmen, Datenordner, Logs, native Binärdateien oder Python-Umgebung. Bestehende synthetische Demo-Medien bleiben enthalten. Auf dem Mac mini den zusätzlichen Helfer mit `npm run ambilight:setup` bauen.
+
+---
+
 # Prüfung v0.21 · 30.10.2026
 
 - Vollständige Node-Testsuite: **207/207 bestanden** (bestehende Funktionen und neue Show-/Journaltests).

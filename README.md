@@ -1,3 +1,11 @@
+# Neu in v0.22
+
+**[Mac-mini-Update](UPGRADE.md)** · **[Beamer-Ambilight](AMBILIGHT.md)** · **[Showmodus](SHOW.md)**
+
+Devices → **Ambilight** bzw. **`/ambilight`**: Logitech-Bildbereich der Leinwand wählen und die mittlere Bildfarbe ausschließlich auf die WiZ-Kette übertragen. Ein/Aus-Schalter, vier einstellbare Ecken, Foto-Vorlage, automatische Rechteckvorschläge, sanfte Übergänge, Helligkeitsgrenze und sichere Abschaltung bei Quellenfehlern. Kalibrierung wird gespeichert; Synchronisierung startet nach einem Neustart aus. Zusätzliche lokale Auswertung auf dem Mac mini: `npm run ambilight:setup`.
+
+Der Showmodus unter `/show` hat zusätzlich Sonnenzeiten, Systemwerte und Lichtstimmung. Reines Raumkino unter `/room`, alle bisherigen Funktionen und der Journal-Schalter bleiben erhalten.
+
 # Neu in v0.21
 
 **[Showmodus & Bedienung](SHOW.md)** · **[Update auf dem Mac mini](UPGRADE.md)**
