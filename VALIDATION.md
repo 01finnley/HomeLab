@@ -1,50 +1,29 @@
-# Validierung · Version 0.2
+# Validierung · Version 0.3 · Liquid Glass
 
-Geprüft am 13. Oktober 2026 auf macOS mit Node.js v25.2.1. Ziel: Node.js 22 oder neuer auf dem Mac mini M1. Keine npm-Laufzeitabhängigkeiten und kein Build nötig.
+Geprüft am 15. Oktober 2026 auf macOS mit Node.js v25.2.1. Ziel bleibt Node.js 22+ auf Mac mini M1. Keine neue npm-Abhängigkeit und kein Build.
 
-## Automatische Prüfungen
+## Automatisiert
 
-**16 Tests bestanden**, keine Fehler. Alle zehn Tests aus Version 0.1 bleiben enthalten; sechs Prüfungen ergänzen das neue Verhalten.
+Alle 16 bestehenden Tests bestanden. Sie prüfen CIDR-/Host-/Origin-/CSRF-Schutz, geschützte Secrets, Sensorparser, Aktions-Allowlist, einmalige zielgebundene Bestätigung, Audit/Cooldown, Status-Coalescing, IPMI-Adapter ohne Shell, Proxmox-Token/TLS, bereinigte Gastkonfiguration, Service-URL-Regeln, Gast-Cache, unabhängige Zusatzabfragen, Diagnose-Export und Manifest/Icons.
 
-- CIDR-Grenzen, gemappte IPv4-Adressen, Abweisung fremder IPv6-Adressen.
-- Geschützte Konfiguration, Sonderzeichen im Passwort, Secret-Datei-Verwendung.
-- Sensormesswerte, fehlende Werte und kritischer Sensorstatus.
-- Host-Allowlist, Origin-/Fetch-Metadata-Prüfung, CSRF und kein Zugriff auf private Assets.
-- Lesemodus, separate Hard-Power-Sperre, feste Aktionsliste und validierte Zielpfade.
-- Zielgebundene Bestätigung, korrekte Phrase, einmalige Nutzung, Audit und Cooldown.
-- Zusammenführung paralleler Statusabfragen und unabhängige Integrationsergebnisse.
-- Fake-ipmitool für Status, Sensoren, Systemereignisse, Controller-Infos und Soft-Shutdown.
-- Keine Shell-Ausführung; Passwort nur in der Kindprozess-Umgebung; Befehls-Timeout.
-- Proxmox-Token-Header, Gast-Aktionspfad, TLS-Prüfung und bereinigte Fehlermeldungen.
-- Gastkonfiguration schließt Cloud-Init-Passwort, SSH-Schlüssel, freie Argumente und unbekannte Felder aus.
-- Service-URLs erlauben private HTTP(S)-Ziele und weisen URL-Zugangsdaten, Query-Strings sowie andere Protokolle zurück.
-- Gast-Details: parallele Abfragen zusammengeführt, Ziel validiert, Cache nach Aktion verworfen.
-- Fehler einzelner Zusatzabfragen erhalten den Basisstatus; Konfiguration, Snapshots und Netzwerkinfos werden gezielt ausgewählt.
-- Diagnose-Export enthält Statusdaten, keine Dashboard-Secrets und keinen CSRF-Token; private Dateien bleiben unzugänglich.
-- Manifest und alle deklarieren App-Icons werden erfolgreich mit passenden Inhaltstypen geliefert.
+JavaScript-Syntaxprüfung mit npm run check bestanden. Geräteadapter, Konfigurations-/Netzwerkmodule und .env.example mit Version 0.2 verglichen: unverändert. Backend-API-Implementierung abgesehen von Versionsangaben ebenfalls identisch.
 
-`npm run check`: sämtliche Server-, Browser- und Skript-JavaScript-Dateien auf Syntax geprüft. `zsh -n`: beide Mac-Startskripte geprüft. LaunchAgent-XML gelesen und validiert.
+## Browserprüfung mit Demo-Daten
 
-## Browserprüfung mit simulierten Geräten
-
-- Schwarze Desktop-Oberfläche mit Übersicht, Hardware und Dienste-Bereich.
-- VM-Details durch Klick auf Dienst geöffnet. Ressourcen, CPU-Stundenverlauf, Netzwerkinformationen und Konfiguration sichtbar.
-- Snapshot- und Konsolen-Tabs geprüft. Konsole in der Demo bewusst nicht verbunden; die echte Variante öffnet Proxmox mit Gastparametern.
-- Suche nach „Home“ liefert passende Ergebnisse. Favorit gespeichert, Favoritenfilter verwendet und Speicherung nach Neuladen erhalten.
-- Sortierung nach CPU-Auslastung geprüft.
-- Direkter Gast-Link (`#guest/pve/qemu/100`) stellt die Detailansicht nach Neuladen wieder her.
-- Bestätigter simulierter Gast-Shutdown aus dem geöffneten Detailfenster: Status wechselt zu gestoppt, Start wird verfügbar und Shutdown/Reboot werden deaktiviert; Proxmox-Auftrag erfolgreich abgeschlossen.
-- Handy: 390 × 844. Dienste und Detailfenster bedienbar; Dokumentbreite entspricht Viewportbreite ohne horizontalen Überlauf.
-- iPad: 768 × 1024. Detailfenster vollständig innerhalb des Viewports; Dialoginhalt und Dialogbreite identisch, kein horizontaler Überlauf.
-- Backend absichtlich gestoppt: letzte Detailwerte werden als veraltet markiert und alle Gast-Power-Buttons deaktiviert. Nach Backend-Neustart/Neuladen wieder nutzbar.
-- Keine unerklärten Browserfehler in der geprüften Sitzung. Erwartete Netzwerkfehler beim absichtlichen Ausfall wurden separat getestet.
-
-Screenshots der neuen Oberfläche wurden als separate Lieferdateien gespeichert. Alle Vorgänge nutzten die Demo; es wurden keine realen Serveraktionen ausgeführt.
+- Desktop-Glasnavigation und dunkle Datenkarten visuell geprüft; zusätzlich bei 1280 × 900 ohne horizontalen Überlauf.
+- Smartphone 390 × 844: Glas-Detailfenster vollständig innerhalb der Breite, Dialoginhalt und Dialogbreite identisch. 320 × 740: Dokumentbreite 320 px; Navigation zwischen x=8 und x=312 innerhalb des Viewports.
+- iPad 768 × 1024: Dokumentbreite 768 px; Glas-Detailfenster und Inhalt beide 726 px, kein horizontaler Überlauf.
+- VM-Detailfenster, Bestätigungsdialog und Abbrechen/Rückkehr geprüft. Keine echte Geräteaktion ausgeführt.
+- Suche filtert Home Assistant korrekt.
+- Bestehender Favorit aus 0.2 bleibt sichtbar.
+- Unter Verbindungen Darstellung auf Weniger Transparenz gestellt: tatsächlich wirksamer Hintergrundfilter none. Nach Neuladen weiterhin ausgewählt.
+- Rückkehr zu Liquid Glass: tatsächlicher Filter blur(28px) saturate(1.35). Glasscheiben und Lichtkanten sichtbar, Messwerte lesbar.
+- Keine Browserfehler oder Warnungen in der geprüften Sitzung.
 
 ## Grenzen
 
-Die bestehende reale Verbindung wurde vom Benutzer in Version 0.1 eingerichtet. Für diese Entwicklung lagen keine Zugangsdaten vor; reale Sensorverfügbarkeit, Token-ACLs, Guest Agent, TLS/IP-SAN, Web-Konsolen-Login und ACPI-/Gast-Shutdown konnten nicht auf dessen Hardware getestet werden. Die Konsolen-URL folgt der Proxmox-Oberfläche; ein erfolgreicher interaktiver Konsolenbetrieb muss nach dem Umstieg mit dem eigenen Proxmox-Benutzer geprüft werden.
+Glasdarstellung ist eine CSS-Umsetzung im Browser, keine native Apple-Liquid-Glass-Engine. Keine physische iPhone-/iPad-Safari-Sitzung, keine Geräte-Leistungsmessung und kein unabhängiger Security-Audit. Präferenzen für reduzierte Transparenz/Bewegung und Kontrast sind als CSS-Regeln vorhanden und greifen, soweit der Browser diese Systemvorgaben bereitstellt. Die manuelle Einstellung Weniger Transparenz wurde tatsächlich geprüft; ein Browser ohne backdrop-filter wurde nicht separat ausgeführt.
 
-Keine physische iPhone-/iPad-Safari-Sitzung, keine PWA-Installation auf Geräten, kein Dauertest und kein unabhängiger Security-Audit. Manifest/Icons sind enthalten; die Installationsmöglichkeiten hängen von Browser und HTTPS/Loopback ab. Keine Offline-Steuerung und kein Service Worker.
+Keine Zugangsdaten vorhanden. Reale iDRAC-/Proxmox-Verbindung, Guest Agent, Token-ACLs, Browser-Konsolenlogin, TLS-Zertifikat und Shutdown-Verhalten wurden nicht auf der Benutzer-Hardware erneut geprüft. Der Demo-Modus verwendet ausschließlich simulierte Geräte und liest keine .env/Secret-Dateien.
 
-Die ZIP enthält weder `.env`, echte Zugangsdaten, `services.json`, CA-Dateien noch Audit-/Testlogs. `.env.example` und `services.example.json` sind Vorlagen. Die LaunchAgent-Vorlage wird nicht automatisch installiert.
+Die Lieferung enthält keine .env, CA-/Secret-Dateien, services.json oder Audit-/Testlogs. Diese müssen lokal aus der bisherigen Einrichtung übernommen werden. Details siehe UPGRADE.md.

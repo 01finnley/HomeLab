@@ -1,7 +1,7 @@
-# 0.2.0 · 13. Oktober 2026
+# 0.3.0 · 15. Oktober 2026
 
-Schwarze Web-App mit erweiterter Dienstverwaltung. Neue Gast-Details, Netzwerk, Stundenverlauf, Snapshots, Web-Konsole, Suche, Sortierung, Favoriten, optionale Service-Links und Diagnose-Export. Web-App-Manifest/Icons und mobile Navigation.
+Liquid-Glass-Optik auf schwarzer Basis: schwebende Navigation, Glas-Dialoge, Lichtkanten, Rundungen und sanfte Übergänge. Messwerte bleiben auf dunklen Karten. Fallback ohne Unschärfe und manuell reduzierte Transparenz unter Verbindungen.
 
-Alle 0.1-Steuerfunktionen und Schutzmechanismen bleiben bestehen. `.env` kompatibel. Zusätzliche Konfigurationswerte optional. CPU-Historie und Gast-Details werden im Backend gecacht; erfolgreiche Aktionen verwerfen die betroffenen Caches. Browser-Timeout berücksichtigt das konfigurierte IPMI-Zeitlimit. Node-Namen schließen reine Pfadsegmente wie `..` aus.
+Bestehende Favoriten bleiben erhalten. Darstellungswahl wird daneben im gleichen Browserprofil gespeichert. Systemvorgaben für weniger Bewegung/Transparenz und höheren Kontrast bei Browserunterstützung berücksichtigt.
 
-Die Konsole wird mit dem ausgewählten Gast in Proxmox geöffnet und verwendet dessen eigenen Login. Kein Token-basiertes Konsolen-Proxying. Lesende Konfiguration wird nach einer festen Feldliste bereinigt.
+Keine Änderungen an Geräteadaptern, Befehlen, API-Verhalten oder Sicherheitsregeln. Backend-Änderungen ausschließlich Versionsangaben. .env bleibt kompatibel; keine neue Laufzeitabhängigkeit.

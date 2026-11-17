@@ -83,7 +83,7 @@ export function createApp(c, providers) {
         const file=PUBLIC_FILES.get(route), content=fs.readFileSync(path.join(c.root,'public',file));
         res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webmanifest')?'application/manifest+json':'image/svg+xml'});res.end(content);return;
       }
-      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.2.0',services:c.services||[],requestTimeout:c.timeout*4+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
+      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.3.0',services:c.services||[],requestTimeout:c.timeout*4+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
       if(req.method==='GET'&&route==='/api/status')return send(res,200,await status());
 
       if(req.method==='GET'&&route==='/api/guest'){
@@ -101,7 +101,7 @@ export function createApp(c, providers) {
       if(req.method==='GET'&&route==='/api/diagnostics'){
         const snapshot=await status();
         res.setHeader('Content-Disposition','attachment; filename="idrac-diagnostics.json"');
-        return send(res,200,{version:'0.2.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
+        return send(res,200,{version:'0.3.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
       }
       if(req.method==='GET'&&route==='/api/audit'){
         const lines=fs.existsSync(auditFile)?fs.readFileSync(auditFile,'utf8').trim().split('\n').filter(Boolean).slice(-40).map(x=>JSON.parse(x)):[];
