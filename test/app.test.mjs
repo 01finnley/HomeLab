@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { makeConfig, allowedIP, readEnv } from '../server/config.mjs';
+import {safeGuestConfig,safeGuestStatus,safeRRD,guestIdentity} from '../server/guest.mjs';
+import {readServices} from '../server/services.mjs';
 import { createApp } from '../server/app.mjs';
 import { demoProviders, realProviders, parseSensors, ServiceError } from '../server/providers.mjs';
 const rawGet=(url,headers={})=>new Promise((resolve,reject)=>{const req=http.get(url,{headers},res=>{res.resume();res.on('end',()=>resolve(res));});req.on('error',reject);});
@@ -119,4 +121,72 @@ test('Proxmox token, TLS verification, action route and error sanitization',asyn
  assert.equal(observed.options.headers.Authorization,`PVEAPIToken=${c.tokenID}=${c.tokenSecret}`);
  const failure=realProviders(c,{request:()=>{const req=new EventEmitter();req.end=()=>queueMicrotask(()=>{req.emit('error',{code:'SELF_SIGNED_CERT_IN_CHAIN',message:'synthetic_test_value'});req.emit('close');});return req;}});
  await assert.rejects(failure.proxmox(),e=>e.message.includes('TLS')&&!e.message.includes(c.tokenSecret));
+});
+
+
+test('guest configuration never returns cloud-init secrets, SSH keys or startup arguments',()=>{
+ const safe=safeGuestConfig({name:'Example',cores:2,cipassword:'never_return_this',sshkeys:'never_return_this',args:'never_return_this',hookscript:'never_return_this',scsi0:'local-lvm:vm-100-disk-0,size=32G,password=never_return_this',net0:'virtio=02:00:00:00:00:10,bridge=vmbr0,password=never_return_this',agent:'enabled=1,fstrim_cloned_disks=1'});
+ assert.equal(safe.cores,2);assert.equal(safe.agent,true);assert.equal(safe.disks[0].size,'32G');assert.equal(safe.networks[0].bridge,'vmbr0');assert.doesNotMatch(JSON.stringify(safe),/never_return_this/);
+ assert.deepEqual(safeGuestStatus({cpu:.1,unknown:'never_return_this'}),{cpu:.1});
+ assert.deepEqual(safeRRD([{time:1,cpu:.5,mem:3,secret:'never_return_this'},{cpu:NaN}]),[{time:1,cpu:.5,mem:3},{}]);
+ assert.throws(()=>guestIdentity({node:'..',type:'qemu',vmid:'100'}));
+ assert.throws(()=>guestIdentity({node:'pve',type:'qemu',vmid:'1e3'}));
+});
+test('services require a private HTTP(S) link without URL secrets or query',()=>{
+ const file=path.join(root,'services.json');
+ fs.writeFileSync(file,JSON.stringify([{vmid:100,label:'Home',url:'http://10.0.10.110:8123/'}]));
+ assert.equal(readServices(file,root)[0].vmid,100);
+ for(const url of ['javascript:alert(1)','https://example.com','https://user:password@10.0.10.110/','https://10.0.10.110/?token=secret']){
+  fs.writeFileSync(file,JSON.stringify([{vmid:100,label:'Home',url}]));assert.throws(()=>readServices(file,root));
+ }
+});
+test('guest detail is read-only, caches parallel requests, validates target and invalidates after action',async()=>{
+ let calls=0;const p=demoProviders(),original=p.guest;p.guest=async target=>{calls++;await new Promise(r=>setTimeout(r,30));return original(target);};
+ const f=await fixture({PVE_ACTIONS_ENABLED:'true'},p);
+ try{
+  const url=f.base+'/api/guest?node=pve&type=qemu&vmid=100';
+  const [a,b]=await Promise.all([fetch(url).then(r=>r.json()),fetch(url).then(r=>r.json())]);
+  assert.equal(calls,1);assert.equal(a.status.status,'running');assert.equal(b.config.cores,4);
+  assert.equal((await fetch(f.base+'/api/guest?node=..&type=qemu&vmid=100')).status,400);
+  assert.equal((await fetch(f.base+'/api/guest?node=pve&type=shell&vmid=100')).status,400);
+  assert.equal((await fetch(f.base+'/api/guest?node=pve&type=qemu&vmid=999')).status,404);
+  const target={kind:'guest',node:'pve',type:'qemu',vmid:100,action:'shutdown'};
+  const ch=await (await f.post('/api/confirm',{target})).json();
+  assert.equal((await f.post('/api/action',{target,confirmation:ch.id,phrase:ch.phrase})).status,200);
+  const changed=await (await fetch(url)).json();assert.equal(changed.status.status,'stopped');
+ }finally{await f.close();}
+});
+test('optional Proxmox detail failures preserve status, sanitize config and report missing data',async()=>{
+ const c=makeConfig({PVE_TOKEN_ID:'test@pve!fixture',PVE_TOKEN_SECRET:'synthetic_test_value'},root);let paths=[];
+ const request=(url,options,cb)=>{
+  paths.push(url.pathname);const req=new EventEmitter();req.destroy=err=>{req.emit('error',err);req.emit('close');};
+  req.end=()=>{
+   const res=new EventEmitter();res.setEncoding=()=>{};res.statusCode=url.pathname.endsWith('/rrddata')?403:200;cb(res);
+   const data=url.pathname.endsWith('/status/current')?{name:'test',status:'running',cpu:.1}:url.pathname.endsWith('/config')?{cores:2,agent:1,cipassword:'never_return_this'}:url.pathname.endsWith('/snapshot')?[{name:'current'},{name:'snap',snaptime:123}]:url.pathname.endsWith('/network-get-interfaces')?{result:[{name:'ens18','ip-addresses':[{'ip-address':'10.0.10.42',prefix:24,'ip-address-type':'ipv4'}]}]}:[];
+   queueMicrotask(()=>{res.emit('data',JSON.stringify({data}));res.emit('end');req.emit('close');});
+  };return req;
+ };
+ const detail=await realProviders(c,{request}).guest({node:'pve',type:'qemu',vmid:100});
+ assert.equal(detail.status.status,'running');assert.equal(detail.config.cores,2);assert.equal(detail.snapshots.length,1);
+ assert.equal(detail.interfaces[0].addresses[0].address,'10.0.10.42');assert.equal(detail.rrd.length,0);
+ assert.match(detail.warnings[0],/Verlauf/);assert.doesNotMatch(JSON.stringify(detail),/never_return_this|synthetic_test_value/);
+ assert.equal(paths.includes('/api2/json/nodes/pve/qemu/100/config'),true);
+});
+test('diagnostic export contains live data but no credentials or CSRF; private files not served',async()=>{
+ const f=await fixture({IDRAC_PASSWORD:'synthetic_test_value',PVE_TOKEN_SECRET:'synthetic_test_value'});
+ try{
+  const res=await fetch(f.base+'/api/diagnostics'),text=await res.text();
+  assert.equal(res.status,200);assert.match(res.headers.get('content-disposition'),/attachment/);
+  assert.equal(JSON.parse(text).idrac.ok,true);assert.doesNotMatch(text,/synthetic_test_value/);assert.equal(text.includes(f.boot.csrf),false);
+  for(const file of ['/services.json','/server/config.mjs','/.env'])assert.equal((await fetch(f.base+file)).status,404);
+ }finally{await f.close();}
+});
+test('manifest and all app icons are served with correct MIME and every declared icon exists',async()=>{
+ const manifest=JSON.parse(fs.readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8'));
+ for(const filename of ['manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'])fs.copyFileSync(new URL('../public/'+filename,import.meta.url),path.join(root,'public',filename));
+ const f=await fixture();
+ try{
+  const res=await fetch(f.base+'/manifest.webmanifest');assert.equal(res.headers.get('content-type'),'application/manifest+json');assert.equal((await res.json()).display,'standalone');
+  for(const icon of manifest.icons){const res=await fetch(f.base+icon.src);assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/png');const bytes=new Uint8Array(await res.arrayBuffer());assert.equal(bytes[0],137);}
+ }finally{await f.close();}
 });

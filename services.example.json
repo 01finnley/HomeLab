@@ -1,0 +1,16 @@
+[
+  {
+    "vmid": 100,
+    "node": "pve",
+    "type": "qemu",
+    "label": "Home Assistant",
+    "url": "http://10.0.10.110:8123/"
+  },
+  {
+    "vmid": 200,
+    "node": "pve",
+    "type": "lxc",
+    "label": "AdGuard Home",
+    "url": "http://10.0.10.112/"
+  }
+]

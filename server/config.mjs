@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
+import {allowedIP,ipv4Number} from './network.mjs';
+export {allowedIP,ipv4Number} from './network.mjs';
+import {readServices} from './services.mjs';
 export function readEnv(file) {
   if (!fs.existsSync(file)) return {};
   const stat = fs.statSync(file);
@@ -18,21 +21,6 @@ export function readEnv(file) {
     out[match[1]] = value;
   }
   return out;
-}
-export function ipv4Number(ip) {
-  if (net.isIP(ip) !== 4) return null;
-  return ip.split('.').reduce((n, v) => (n * 256 + Number(v)) >>> 0, 0);
-}
-export function allowedIP(ip, cidrs) {
-  if (ip === '::1') return true;
-  ip = ip?.replace(/^::ffff:/, '');
-  const number = ipv4Number(ip);
-  if (number === null) return false;
-  return cidrs.some(cidr => {
-    const [base, bits] = cidr.split('/');
-    const mask = Number(bits) === 0 ? 0 : (0xffffffff << (32 - Number(bits))) >>> 0;
-    return ((number & mask) >>> 0) === ((ipv4Number(base) & mask) >>> 0);
-  });
 }
 function secret(env, key, root) {
   if (!env[`${key}_FILE`]) return env[key] || '';
@@ -75,7 +63,8 @@ export function makeConfig(env = {}, root = process.cwd(), demo = false) {
   if (!allowedIP(pveURL.hostname, ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','127.0.0.0/8','100.64.0.0/10'])) throw new Error('PVE_URL muss eine private IPv4-Adresse verwenden.');
   const tokenID = env.PVE_TOKEN_ID || '';
   if (tokenID && !/^[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+![A-Za-z0-9_.-]+$/.test(tokenID)) throw new Error('PVE_TOKEN_ID muss USER@REALM!TOKEN heißen.');
-  return { root, demo, bind, port, hosts, cidrs, idracHost, idracUser: env.IDRAC_USER || 'root',
+  const services=demo ? [{vmid:100,label:'Home Assistant',url:'http://10.0.10.110:8123/'},{vmid:200,label:'AdGuard Home',url:'http://10.0.10.112/'}] : readServices(env.SERVICES_FILE,root);
+  return { services, root, demo, bind, port, hosts, cidrs, idracHost, idracUser: env.IDRAC_USER || 'root',
     idracPassword: demo ? '' : secret(env,'IDRAC_PASSWORD',root), ipmitool: env.IPMITOOL_PATH || '/opt/homebrew/bin/ipmitool',
     actions: demo || bool('ACTIONS_ENABLED'), hardPower: bool('ALLOW_HARD_POWER'),
     pveURL, tokenID, tokenSecret: demo ? '' : secret(env,'PVE_TOKEN_SECRET',root), pveActions: demo || bool('PVE_ACTIONS_ENABLED'),

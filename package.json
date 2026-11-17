@@ -1,6 +1,6 @@
 {
   "name": "idrac-management",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Local iDRAC7 and Proxmox control dashboard",
@@ -11,6 +11,6 @@
     "start": "node server/index.mjs",
     "demo": "node server/index.mjs --demo",
     "test": "node --test",
-    "check": "node --check server/index.mjs && node --check public/app.js"
+    "check": "node scripts/check.mjs"
   }
 }

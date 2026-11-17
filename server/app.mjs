@@ -4,11 +4,13 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { allowedIP } from './config.mjs';
 import { ServiceError } from './providers.mjs';
-const PUBLIC_FILES = new Map([['/','index.html'],['/app.js','app.js'],['/style.css','style.css'],['/favicon.svg','favicon.svg']]);
+import {guestIdentity} from './guest.mjs';
+const PUBLIC_FILES = new Map([['/','index.html'],['/app.js','app.js'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
 export function createApp(c, providers) {
   const csrf = crypto.randomBytes(32).toString('hex');
   const challenges=new Map(), rate=new Map();
-  let busy=false, lastAction=0, cache=null, pending=null;
+  let busy=false, lastAction=0, cache=null, pending=null,revision=0;
+  const guestCache=new Map();
   const logDir=path.join(c.root,'logs');
   fs.mkdirSync(logDir,{recursive:true,mode:0o700});
   const auditFile=path.join(logDir,'audit.jsonl');
@@ -20,13 +22,16 @@ export function createApp(c, providers) {
   async function status(){
     if(cache && Date.now()-cache.timestamp<c.poll*1000)return cache;
     if(pending)return pending;
+    const startedRevision=revision;
     pending=(async()=>{
       const collect=async(fn)=>{try{return {ok:true,data:await fn(),error:null};}catch(err){return {ok:false,data:null,error:err instanceof ServiceError?err.message:'Dienstabfrage fehlgeschlagen.'};}};
       const [idrac,proxmox]=await Promise.all([collect(providers.idrac),collect(providers.proxmox)]);
       const time=Date.now();
       history.push({time,cpu:proxmox.ok?proxmox.data.nodes[0]?.cpu ?? null:null,power:idrac.ok?idrac.data.sensors.find(s=>s.unit==='Watts')?.value ?? null:null});
       if(history.length>60)history.shift();
-      return cache={timestamp:time,idrac,proxmox,history:[...history]};
+      const snapshot={timestamp:time,idrac,proxmox,history:[...history]};
+      if(startedRevision===revision)cache=snapshot;
+      return snapshot;
     })();
     try{return await pending;}finally{pending=null;}
   }
@@ -40,7 +45,7 @@ export function createApp(c, providers) {
       return {kind:'idrac',action:t.action};
     }
     if(t.kind==='guest'){
-      if(Object.keys(t).some(k=>!['kind','node','type','vmid','action'].includes(k)) || !/^[A-Za-z0-9._-]{1,64}$/.test(t.node) || !['qemu','lxc'].includes(t.type) || !Number.isInteger(t.vmid) || t.vmid<100 || t.vmid>999999999 || !['start','shutdown','reboot'].includes(t.action))throw new ServiceError('Ungültige Gast-Aktion.',400);
+      if(Object.keys(t).some(k=>!['kind','node','type','vmid','action'].includes(k)) || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(t.node) || !['qemu','lxc'].includes(t.type) || !Number.isInteger(t.vmid) || t.vmid<100 || t.vmid>999999999 || !['start','shutdown','reboot'].includes(t.action))throw new ServiceError('Ungültige Gast-Aktion.',400);
       if(!c.pveActions)throw new ServiceError('Proxmox-Aktionen sind in .env deaktiviert.',403);
       return {kind:'guest',node:t.node,type:t.type,vmid:t.vmid,action:t.action};
     }
@@ -76,17 +81,35 @@ export function createApp(c, providers) {
       const route=url.pathname;
       if(req.method==='GET'&&PUBLIC_FILES.has(route)){
         const file=PUBLIC_FILES.get(route), content=fs.readFileSync(path.join(c.root,'public',file));
-        res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'image/svg+xml'});res.end(content);return;
+        res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webmanifest')?'application/manifest+json':'image/svg+xml'});res.end(content);return;
       }
-      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
+      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.2.0',services:c.services||[],requestTimeout:c.timeout*4+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
       if(req.method==='GET'&&route==='/api/status')return send(res,200,await status());
+
+      if(req.method==='GET'&&route==='/api/guest'){
+        const target=guestIdentity(Object.fromEntries(url.searchParams));
+        const key=JSON.stringify(target);
+        let entry=guestCache.get(key);
+        if(!entry||(!entry.pending&&entry.expires<Date.now())){
+          if(guestCache.size>=100)guestCache.clear();
+          entry={expires:0,promise:null,pending:true};
+          entry.promise=providers.guest(target).then(detail=>{entry.pending=false;entry.expires=Date.now()+c.poll*1000;return {...detail,timestamp:Date.now()};}).catch(err=>{if(guestCache.get(key)===entry)guestCache.delete(key);throw err;});
+          guestCache.set(key,entry);
+        }
+        return send(res,200,await entry.promise);
+      }
+      if(req.method==='GET'&&route==='/api/diagnostics'){
+        const snapshot=await status();
+        res.setHeader('Content-Disposition','attachment; filename="idrac-diagnostics.json"');
+        return send(res,200,{version:'0.2.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
+      }
       if(req.method==='GET'&&route==='/api/audit'){
         const lines=fs.existsSync(auditFile)?fs.readFileSync(auditFile,'utf8').trim().split('\n').filter(Boolean).slice(-40).map(x=>JSON.parse(x)):[];
         return send(res,200,lines.reverse());
       }
       if(req.method==='GET'&&route==='/api/task'){
         const node=url.searchParams.get('node'), upid=url.searchParams.get('upid');
-        if(!/^[A-Za-z0-9._-]{1,64}$/.test(node||'')||!/^UPID:[A-Za-z0-9:_.@!\-]{1,512}$/.test(upid||''))throw new ServiceError('Ungültiger Auftrag.',400);
+        if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(node||'')||!/^UPID:[A-Za-z0-9:_.@!\-]{1,512}$/.test(upid||''))throw new ServiceError('Ungültiger Auftrag.',400);
         return send(res,200,await providers.task(node,upid));
       }
       if(req.method==='POST'&&['/api/confirm','/api/action'].includes(route)){
@@ -111,7 +134,7 @@ export function createApp(c, providers) {
           // Persist intent before acting; if audit cannot be written, no command is sent.
           audit({ip,target,result:'requested',demo:c.demo});
           const result=target.kind==='idrac'?await providers.idracAction(target.action):await providers.guestAction(target);
-          audit({ip,target,result:'accepted',demo:c.demo});cache=null;
+          audit({ip,target,result:'accepted',demo:c.demo});revision++;cache=null;guestCache.clear();
           return send(res,200,result);
         }catch(err){
           try{audit({ip,target,result:'failed-or-unknown',demo:c.demo});}catch{}

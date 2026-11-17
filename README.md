@@ -1,12 +1,30 @@
-# iDrac_management_v0.1
+# iDrac_management_v0.2
 
 Ein privater Kontrollraum für deinen **Dell PowerEdge R720 mit iDRAC7 (10.0.10.150)** und **Proxmox VE (https://10.0.10.100:8006)**. Node.js läuft auf deinem Mac mini M1; Desktop, iPad und Smartphone verwenden dieselbe responsive Browser-Oberfläche. Ohne externe Fonts, CDN, Telemetrie, Cloud oder npm-Laufzeitabhängigkeiten.
 
 **Dieses Projekt benötigt den Node.js-Backendserver. VS Code Live Server allein reicht nicht.** Die Hardware-Zugänge und Proxmox-Zugangsdaten gehören ausschließlich auf den Mac. Die ZIP enthält keine echten Zugangsdaten und keine `.env`.
 
+## Neu in 0.2 und schneller Umstieg
+
+**Bereits eingerichtet? Lies zuerst [UPGRADE.md](UPGRADE.md).** Deine gesicherte `.env` und `pve-root-ca.pem` können unverändert weiterverwendet werden; relative Dateipfade im neuen Projektordner wiederherstellen. Die ältere Version bleibt als separater Ordner nutzbar.
+
+- Schwarze, reduzierte Oberfläche mit großer Touch-Bedienung und Navigation am unteren Rand auf Handy/iPad.
+- Klickbare VM-/Container-Karten mit Detailfenster: Live-Status, Ressourcen, CPU-Stundenverlauf, Netzwerk, ausgewählte Konfiguration und vorhandene Snapshots.
+- Suche nach Name/ID/Node, Status-/Typfilter, Sortierung und lokal gespeicherte Favoriten.
+- Gastbezogene Web-Konsole in eigenem Proxmox-Tab; Proxmox-Anmeldung und `VM.Console` erforderlich. API-Tokens können keine interaktive Konsole freigeben.
+- Optionale Direktlinks zu Gast-Webdiensten über `services.json`.
+- Diagnose-Download als JSON ohne Dashboard-Zugangsdaten oder CSRF-Token. Er enthält lokale IPs, Ressourcennamen und Hardwarewerte; vor dem Weitergeben prüfen.
+- Web-App-Manifest und App-Icons. Auf iPhone/iPad über „Zum Home-Bildschirm“ verwenden; auf unterstützten Desktop-Browsern als Web-App öffnen. Für automatisch angebotene PWA-Installation ist HTTPS oder localhost/Loopback erforderlich. HTTP im LAN kann je nach Browser nur eine Verknüpfung anbieten. Keine Offline-Steuerung und kein Service Worker. [Browser-Voraussetzungen](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
+
+Alle bisherigen Funktionen bleiben: iDRAC on/soft/off/reset/cycle mit Opt-ins, Sensoren, Controller-Infos, SEL, Proxmox-Nodes/Gäste/Storage, Gaststart/-shutdown/-reboot, Auftragsstatus, Audit, Demo, CIDR/Host/Origin/CSRF-Schutz und Mac-Startskripte.
+
+Zusatzdaten werden unabhängig abgefragt. Fehlende Rechte für Snapshots, Verlauf oder Guest Agent blockieren die Basisdetails nicht; Warnungen erscheinen im Detailfenster. Veraltete Detailwerte sperren die dortigen Aktionsbuttons. Konfiguration und Snapshots sind lesend; kein Löschen, Wiederherstellen oder Bearbeiten hinzugefügt. Freie Kommandozeilen, Cloud-Init-Passwörter und SSH-Schlüssel werden nicht aus Gastkonfigurationen an den Browser weitergegeben.
+
+Quellen für Konsolenverhalten: [Proxmox API-Tokens](https://github.com/proxmox/pve-docs/blob/master/pveum.adoc), [Proxmox Konsolen-URL](https://github.com/proxmox/pve-manager/blob/master/www/manager6/Utils.js).
+
 ## Schnellstart auf dem Mac mini M1
 
-1. ZIP entpacken; den Ordner `iDrac_management_v0.1` in VS Code öffnen.
+1. ZIP entpacken; den Ordner `iDrac_management_v0.2` in VS Code öffnen.
 2. Node.js **22 oder neuer, vorzugsweise eine unterstützte LTS-Version**, und `ipmitool` installieren. Mit vorhandenem [Homebrew](https://brew.sh/):
 
    ```sh
@@ -57,7 +75,7 @@ Danach neu starten. Verfügbar sind Einschalten und **ACPI Soft-Shutdown**. „H
 
 Hard Reset, Power Cycle und hartes Ausschalten sind zusätzlich hinter `ALLOW_HARD_POWER=true` gesperrt. Sie unterbrechen Host und laufende Gäste abrupt; nur bewusst aktivieren. Jede Aktion benötigt eine einmalige Bestätigung mit Eingabe `R720`, gültig für 60 Sekunden. Befehle werden einzeln ausgeführt; danach gilt mindestens 10 Sekunden Sperrzeit. „Angenommen“ bedeutet, dass der Befehl übermittelt wurde; den tatsächlichen Zustand in den folgenden Abfragen prüfen. Bei Timeout kann eine Aktion trotzdem angekommen sein. Erst Status prüfen, nicht blind erneut ausführen.
 
-Sensoren: Temperatur, Lüfter, Watt und andere von iDRAC bereitgestellte Werte. Unbekannte/fehlende Sensoren werden nicht erfunden. Nicht-OK-Sensoren erscheinen auffällig. Außerdem Controller-Informationen und die letzten 20 System-Event-Log-Zeilen. Netzteilstatus lässt sich anhand der Sensordaten beurteilen; diskrete IPMI-Bitmasken werden als Rohwerte gezeigt. Der Wattwert ist ein Momentanwert, kein kWh-Zähler. Keine manuelle Lüftersteuerung oder Firmware-/BIOS-Änderungen in v0.1.
+Sensoren: Temperatur, Lüfter, Watt und andere von iDRAC bereitgestellte Werte. Unbekannte/fehlende Sensoren werden nicht erfunden. Nicht-OK-Sensoren erscheinen auffällig. Außerdem Controller-Informationen und die letzten 20 System-Event-Log-Zeilen. Netzteilstatus lässt sich anhand der Sensordaten beurteilen; diskrete IPMI-Bitmasken werden als Rohwerte gezeigt. Der Wattwert ist ein Momentanwert, kein kWh-Zähler. Keine manuelle Lüftersteuerung oder Firmware-/BIOS-Änderungen in v0.2.
 
 ## Proxmox verbinden
 
@@ -95,7 +113,7 @@ PVE_CA_FILE=certs/pve-root-ca.pem
 PVE_TLS_INSECURE=false
 ```
 
-Das Serverzertifikat muss auch die IP `10.0.10.100` in seinen Subject Alternative Names enthalten. Eine CA-Datei behebt keinen Namensfehler. v0.1 verwendet bewusst private IPv4-Zieladressen; bei fehlender IP-SAN ein passendes Serverzertifikat auf Proxmox konfigurieren. `PVE_TLS_INSECURE=true` ist eine ausdrücklich sichtbare Ausnahme für ein selbstsigniertes Zertifikat im isolierten LAN: verschlüsselt, aber **ohne Identitätsprüfung** und deshalb anfällig für MITM. Besser CA und IP-SAN korrigieren. Diese Einstellung betrifft ausschließlich den Proxmox-Client, nicht die gesamte Node.js-TLS-Verifikation.
+Das Serverzertifikat muss auch die IP `10.0.10.100` in seinen Subject Alternative Names enthalten. Eine CA-Datei behebt keinen Namensfehler. v0.2 verwendet bewusst private IPv4-Zieladressen; bei fehlender IP-SAN ein passendes Serverzertifikat auf Proxmox konfigurieren. `PVE_TLS_INSECURE=true` ist eine ausdrücklich sichtbare Ausnahme für ein selbstsigniertes Zertifikat im isolierten LAN: verschlüsselt, aber **ohne Identitätsprüfung** und deshalb anfällig für MITM. Besser CA und IP-SAN korrigieren. Diese Einstellung betrifft ausschließlich den Proxmox-Client, nicht die gesamte Node.js-TLS-Verifikation.
 
 Quellen: [Proxmox-Benutzer-/Token-Dokumentation](https://github.com/proxmox/pve-docs/blob/master/pveum.adoc), [Proxmox REST API](https://pve.proxmox.com/wiki/Proxmox_VE_API), [API Viewer](https://pve.proxmox.com/pve-docs/api-viewer/index.html), [Dell iDRAC7-Handbuch](https://www.dell.com/support/manuals/en-us/integrated-dell-remote-access-cntrllr-7-v1.50.50/idrac7ug1.50.50-v1/interfaces-and-protocols-to-access-idrac7?guid=guid-d3ac26ac-c4d8-44be-b252-d14c2430a95c&lang=en-us).
 
@@ -109,7 +127,7 @@ ALLOWED_HOSTS=localhost:3100,127.0.0.1:3100,10.0.10.20:3100
 ALLOWED_CIDRS=127.0.0.1/32,10.0.10.0/24
 ```
 
-Backend neu starten. Am iPad/Handy im selben freigegebenen Netzwerk **http://10.0.10.20:3100** öffnen. Safari → Teilen → Zum Home-Bildschirm ist als Verknüpfung möglich; das Backend muss weiterhin laufen. Kein Offlinebetrieb/Service Worker.
+Backend neu starten. Am iPad/Handy im selben freigegebenen Netzwerk **http://10.0.10.20:3100** öffnen. Safari → Teilen → Zum Home-Bildschirm ist als Verknüpfung möglich; das Backend muss weiterhin laufen. Ein Manifest mit App-Icons ist enthalten; kein Offlinebetrieb/Service Worker.
 
 Optional einen lokalen Mac-Hostnamen mit Port ausdrücklich in `ALLOWED_HOSTS` ergänzen. Es gibt keine Wildcards. `ALLOWED_CIDRS` prüft die tatsächliche TCP-Quelladresse, keine gefälschten Forwarded-Header. IPv4 und IPv4-mapped IPv6 werden unterstützt; reines entferntes IPv6 wird bewusst abgewiesen. Das Backend bindet per IPv4.
 
@@ -126,8 +144,8 @@ Jeder Browser in einem freigegebenen Netz kann lesen und – bei eingeschalteten
 - `execFile` ohne Shell; iDRAC-Passwort nur in der Kindprozess-Umgebung über `-E`, nicht in Prozessargumenten. Prozesse desselben OS-Benutzers bzw. root können Umgebungsdaten trotzdem lesen: den Mac-Account schützen.
 - `.env` und separate Secret-Dateien müssen Modus `600` haben. Anwendung verweigert sonst den Start. Verzeichnisrechte und FileVault ebenfalls sinnvoll. Alle Zugangsdaten werden beim Start in Arbeitsspeicher geladen.
 - Optional `IDRAC_PASSWORD_FILE` und `PVE_TOKEN_SECRET_FILE` verwenden; sie haben Vorrang vor den Werten in `.env`. Die Dateien enthalten ausschließlich das jeweilige Secret, keine `KEY=value`-Zeilen. Pfade relativ zum Projekt oder absolut; `chmod 600`.
-- Die Anwendung liefert ausschließlich vier feste öffentliche Assets aus; `.env`, README, Logs und Servercode werden nicht ausgeliefert. API-Fehler enthalten keine rohen Befehlsausgaben/Secrets.
-- CSP, Frame-Sperre, `nosniff`, keine Speicherung im Browser-LocalStorage. Statuswerte werden für HTML escaped. Requests haben Größen- und Zeitlimits; max. 180 Requests/Minute pro IP.
+- Die Anwendung liefert ausschließlich fest freigegebene öffentliche Assets aus; `.env`, README, Logs und Servercode werden nicht ausgeliefert. API-Fehler enthalten keine rohen Befehlsausgaben/Secrets.
+- CSP, Frame-Sperre, `nosniff`, nur Favoriten im Browser-LocalStorage. Statuswerte werden für HTML escaped. Requests haben Größen- und Zeitlimits; max. 180 Requests/Minute pro IP.
 - Audit unter `logs/audit.jsonl`, Modus `600`, enthält IP, Ziel, Aktion, Zeit und Ergebnis, keine Secrets. Bei etwa 1 MB wird nach `.1` rotiert (eine Vorversion). Log ist eine Diagnosehilfe und weder manipulationssicher noch personenbezogen. Intent wird vor dem Gerätebefehl gespeichert; bei Audit-Schreibfehler wird dieser nicht gesendet.
 
 Der integrierte Webserver verwendet **HTTP**. Zugangsdaten zu iDRAC/Proxmox werden nie über diese Browserverbindung übertragen; Dashboard-Daten, CSRF-Token und Steuerung sind im LAN-HTTP jedoch unverschlüsselt. Für untrusted WLAN stets VPN oder ein korrekt konfiguriertes HTTPS-Frontend verwenden. Auch das VPN muss auf deinem Bediengerät terminieren, damit der Weg zum Mac geschützt ist.
@@ -173,7 +191,7 @@ Danach die kopierte plist entfernen. Anweisungen gelten für die manuelle Einric
 | Port belegt | Andere Instanz beenden oder PORT sowie Host-Port-Allowlist ändern. |
 | Power off und Proxmox offline | Normal: iDRAC bleibt über Standby-Strom erreichbar, Proxmox erst nach Hoststart. |
 
-Statusabfragen werden zusammengeführt und für `POLL_SECONDS` (Standard 15 s) gecacht. „Aktualisieren“ holt den aktuellen Backend-Snapshot, um den alten iDRAC7 nicht durch parallele Sitzungen zu überlasten. Während langer IPMI-Abfragen können mehrere Timeouts nacheinander entstehen; eine komplette Hardwareabfrage kann bis zu vier Mal `COMMAND_TIMEOUT_MS` dauern. Deshalb Browser-Timeout 70 s; Default pro Befehl 15 s. Sehr hohe Timeoutwerte sind möglich, können aber den Browser-Timeout überschreiten. Angezeigte Backend-Zeit bezeichnet den Snapshot-Zeitpunkt, nicht den exakten Messzeitpunkt aller Sensoren. Bei Hintergrund-Tabs pausiert Browser-Polling. Bei Backend-Ausfall bleiben letzte Werte als **veraltet** markiert und Buttons gesperrt.
+Statusabfragen werden zusammengeführt und für `POLL_SECONDS` (Standard 15 s) gecacht. „Aktualisieren“ holt den aktuellen Backend-Snapshot, um den alten iDRAC7 nicht durch parallele Sitzungen zu überlasten. Während langer IPMI-Abfragen können mehrere Timeouts nacheinander entstehen; eine komplette Hardwareabfrage kann bis zu vier Mal `COMMAND_TIMEOUT_MS` dauern. Der Browser-Timeout wird aus vier Befehls-Timeouts plus 10 s Reserve abgeleitet (Standard 70 s). Default pro Befehl 15 s. Angezeigte Backend-Zeit bezeichnet den Snapshot-Zeitpunkt, nicht den exakten Messzeitpunkt aller Sensoren. Bei Hintergrund-Tabs pausiert Browser-Polling. Bei Backend-Ausfall bleiben letzte Werte als **veraltet** markiert und Buttons gesperrt.
 
 ## Validierung und Projektstruktur
 
@@ -185,7 +203,7 @@ npm run check
 Tests verwenden temporäre Ordner, Fake-ipmitool und simulierte API-Responses. Kein Test kontaktiert reale Geräte, kein Test benötigt deine Zugangsdaten. Node.js 22+ nötig. Die Integrationsprüfungen öffnen temporäre Loopback-Ports.
 
 ```text
-iDrac_management_v0.1/
+iDrac_management_v0.2/
   .env.example              # Konfiguration ohne Secrets
   .vscode/                  # F5-Start und Testtask
   public/                   # HTML, CSS, Browser-JavaScript, SVG
@@ -197,4 +215,10 @@ iDrac_management_v0.1/
   package.json
 ```
 
-Keine Kompilierung, keine Assets aus Drittanbieter-Netzen. ZIP entpacken und direkt im Editor bearbeiten. Version 0.1 deckt Hardware-Steuerung und Gast-Power-Aktionen ab; es ist kein vollständiger Ersatz für iDRAC/Proxmox und keine Mehrbenutzer-Verwaltung.
+Keine Kompilierung, keine Assets aus Drittanbieter-Netzen. ZIP entpacken und direkt im Editor bearbeiten. Version 0.2 deckt Hardware-Steuerung, Gast-Details und Gast-Power-Aktionen ab; es ist kein vollständiger Ersatz für iDRAC/Proxmox und keine Mehrbenutzer-Verwaltung.
+
+## Web-Konsole und Browser-Zertifikat
+
+`PVE_CA_FILE` schützt die Verbindung des Node.js-Backends zu Proxmox. Sie richtet **nicht** automatisch das Vertrauen in Safari/Chrome ein. Wenn der direkte Proxmox-Tab eine Zertifikatswarnung zeigt, die Proxmox-CA über einen vertrauenswürdigen Weg im Browser/OS installieren oder ein passend vertrauenswürdiges Proxmox-Zertifikat einrichten. Die App umgeht keine Browserwarnungen.
+
+Gast-Links (`#guest/pve/qemu/100`) können als Lesezeichen gespeichert werden. Der Gast muss mit dem Token sichtbar sein. Favoriten werden nur in diesem Browserprofil gespeichert und nicht mit anderen Geräten synchronisiert.
