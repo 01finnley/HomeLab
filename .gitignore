@@ -7,3 +7,9 @@ logs/
 certs/
 services.json
 data/
+
+.venv-tapo/
+__pycache__/
+*.pyc
+
+.presence/

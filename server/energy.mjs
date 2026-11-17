@@ -97,7 +97,7 @@ export class EnergyStore{
  }
  parts(previous,reading){
   const start=previous.at,end=reading.at,duration=(end-start)/1000;
-  if(!validPower(previous.watts)||!validPower(reading.watts)||duration<=0||duration>this.poll*2.5)return [];
+  if(previous.power!=='on'||reading.power!=='on'||!validPower(previous.watts)||!validPower(reading.watts)||duration<=0||duration>this.poll*2.5)return [];
   const cuts=[start,end,...this.settings.tariffs.filter(t=>t.from>start&&t.from<end).map(t=>t.from)];
   // Minute boundaries also split local midnight and DST folds, including half-hour zones.
   for(let t=Math.floor(start/60000)*60000+60000;t<end;t+=60000)cuts.push(t);
@@ -114,7 +114,8 @@ export class EnergyStore{
   const at=input.at;
   if(!finite(at)||at<0)throw new Error('Messzeit ist ungültig.');
   if(this.state.lastAt!==null&&at<=this.state.lastAt){this.previous=null;this.notice='Rückwärts laufende oder doppelte Messzeit ausgelassen. Systemuhr prüfen.';return false;}
-  const reading={at,source:typeof input.source==='string'?input.source.slice(0,100):null,meterNotice:typeof input.meterNotice==='string'?input.meterNotice.slice(0,400):null,watts:validPower(input.watts)?input.watts:null,cpu:finite(input.cpu)&&input.cpu>=0&&input.cpu<=1?input.cpu:null,guests:Number.isInteger(input.guests)&&input.guests>=0?input.guests:null,power:['on','off'].includes(input.power)?input.power:'unknown'};
+  const reading={at,source:typeof input.source==='string'?input.source.slice(0,100):null,meterNotice:typeof input.meterNotice==='string'?input.meterNotice.slice(0,400):null,watts:input.power==='on'&&validPower(input.watts)?input.watts:null,cpu:finite(input.cpu)&&input.cpu>=0&&input.cpu<=1?input.cpu:null,guests:Number.isInteger(input.guests)&&input.guests>=0?input.guests:null,power:['on','off'].includes(input.power)?input.power:'unknown'};
+  if(reading.power!=='on'){reading.source=null;reading.meterNotice=reading.power==='off'?'Server ausgeschaltet. Verbrauchs- und Kostenzählung pausiert.':'Serverstatus nicht bestätigt. Keine Verbrauchs- oder Kostenfortschreibung.';}
   const event={v:1,...reading,parts:this.previous?this.parts(this.previous,reading):[]};this.validateEvent(event);
   const file=`readings-${new Date(at).toISOString().slice(0,10)}.jsonl`,full=path.join(this.directory,file),line=JSON.stringify(event)+'\n';let fd,originalSize=0,committed=false;
   try{

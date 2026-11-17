@@ -1,0 +1,3 @@
+# Binary wheels for native Apple Silicon and Intel; no compiler needed.
+tapo==0.12.0
+tzdata==2026.5

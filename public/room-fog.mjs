@@ -1,0 +1,23 @@
+const vs=`attribute vec2 a_corner;uniform mat4 u_matrix;uniform vec3 u_center;uniform vec3 u_right;uniform vec3 u_up;uniform float u_size;varying vec2 v_uv;void main(){v_uv=a_corner;gl_Position=u_matrix*vec4(u_center+(u_right*a_corner.x+u_up*a_corner.y)*u_size,1.);}`;
+const fs=`precision mediump float;varying vec2 v_uv;uniform float u_time;uniform float u_alpha;uniform float u_seed;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}void main(){float r=length(v_uv);if(r>1.)discard;vec2 p=v_uv*3.7+u_seed;float fog=n(p+vec2(u_time*.08,-u_time*.045))*.6+n(p*2.4-vec2(u_time*.035,u_time*.06))*.4;float a=pow(1.-r,1.5)*(.25+fog*.75)*u_alpha;gl_FragColor=vec4(mix(vec3(.65,.79,.85),vec3(.96,.98,1.),fog),a);}`;
+const norm=v=>{const d=Math.hypot(...v)||1;return v.map(x=>x/d);};
+function compile(gl){const shaders=[];let program;try{for(const [kind,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(kind);shaders.push(s);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Fog shader unavailable');}program=gl.createProgram();shaders.forEach(s=>gl.attachShader(program,s));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Fog program unavailable');return program;}catch(e){if(program)gl.deleteProgram(program);throw e;}finally{shaders.forEach(s=>gl.deleteShader(s));}}
+export class RoomPresenceFog{
+ constructor(gl){this.gl=gl;this.program=compile(gl);this.buffer=gl.createBuffer();this.points=[];this.targets=[];gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);}
+ setData(points=[]){this.targets=points.slice(0,4).map(p=>({...p}));}
+ draw(matrix,time,eye,target,immediate=false){
+  const gl=this.gl,p=this.program;
+  const blend=immediate?1:.065,count=Math.max(this.points.length,this.targets.length);for(let i=0;i<count;i++){const t=this.targets[i],old=this.points[i]||{x:t?.x||0,z:t?.z||0,alpha:0};if(t){old.x+=(t.x-old.x)*blend;old.z+=(t.z-old.z)*blend;}old.alpha+=((t?.confidence||0)-old.alpha)*blend;this.points[i]=old;}while(this.points.length>this.targets.length&&this.points.at(-1).alpha<.005)this.points.pop();
+  if(!this.points.length)return;
+  const forward=norm(target.map((v,i)=>v-eye[i])),right=norm([-forward[2],0,forward[0]]),up=norm([right[1]*forward[2]-right[2]*forward[1],right[2]*forward[0]-right[0]*forward[2],right[0]*forward[1]-right[1]*forward[0]]);
+  for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);const loc=gl.getAttribLocation(p,'a_corner');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(gl.getUniformLocation(p,'u_matrix'),false,matrix);gl.uniform3fv(gl.getUniformLocation(p,'u_right'),right);gl.uniform3fv(gl.getUniformLocation(p,'u_up'),up);gl.uniform1f(gl.getUniformLocation(p,'u_time'),time);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+  for(const [index,point] of this.points.entries())for(let layer=0;layer<4;layer++){gl.uniform3fv(gl.getUniformLocation(p,'u_center'),[point.x+Math.sin(time*.17+layer)*9,-109+layer*33,point.z+Math.cos(time*.14+layer)*10]);gl.uniform1f(gl.getUniformLocation(p,'u_size'),70-layer*8);gl.uniform1f(gl.getUniformLocation(p,'u_alpha'),point.alpha*.62);gl.uniform1f(gl.getUniformLocation(p,'u_seed'),index*11+layer*2.7);gl.drawArrays(gl.TRIANGLES,0,6);}
+  gl.depthMask(true);gl.disable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+ }
+ dispose(){this.gl.deleteBuffer(this.buffer);this.gl.deleteProgram(this.program);}
+}
+export function drawPresenceFallback(ctx,points,matrix,width,height,time){
+ const project=(x,y,z)=>{const w=matrix[3]*x+matrix[7]*y+matrix[11]*z+matrix[15];if(w<=1)return null;return {x:(1+(matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12])/w)*width/2,y:(1-(matrix[1]*x+matrix[5]*y+matrix[9]*z+matrix[13])/w)*height/2,r:Math.min(width*.35,height*80/w)};};
+ ctx.globalCompositeOperation='lighter';for(const point of points||[]){const p=project(point.x,-60,point.z);if(!p)continue;const radius=Math.max(8,p.r*(1+Math.sin(time*.4)*.08)),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);g.addColorStop(0,'rgba(207,231,240,.28)');g.addColorStop(.4,'rgba(177,213,229,.1)');g.addColorStop(1,'rgba(177,213,229,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,radius*.8,radius*1.25,0,0,Math.PI*2);ctx.fill();}
+}

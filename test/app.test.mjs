@@ -199,3 +199,12 @@ test('startup is present in first HTML, shell starts hidden and every client mod
   for(const route of ['/boot.js','/app.js','/startup.mjs','/insights.mjs','/navigation.mjs']){const res=await fetch(f.base+route);assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/text\/javascript/);}
  }finally{await f.close();}
 });
+
+test('standalone live room and modules use the same LAN, CSP and private-file protections',async()=>{
+ for(const name of ['live.html','live.css','live-boot.js','live.js','live-data.mjs','live-scene.mjs'])fs.copyFileSync(new URL('../public/'+name,import.meta.url),path.join(root,'public',name));
+ const f=await fixture();try{
+  const r=await fetch(f.base+'/live');assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/connect-src 'self'/);const html=await r.text();assert.match(html,/id="universe"/);assert.match(html,/src="\/live-boot.js"/);assert.equal((await fetch(f.base+'/live/')).status,200);
+  for(const route of ['/live-boot.js','/live.js','/live-data.mjs','/live-scene.mjs']){const r=await fetch(f.base+route);assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/javascript/);}
+  assert.equal((await rawGet(f.base+'/live',{Host:'evil.example:3100'})).statusCode,403);assert.equal((await fetch(f.base+'/live',{headers:{Origin:'https://evil.example'}})).status,403);assert.equal((await fetch(f.base+'/live/../../.env')).status,404);
+ }finally{await f.close();}
+});

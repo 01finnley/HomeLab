@@ -20,7 +20,7 @@ test('startup handles configuration and asset failure and supports a clean retry
 });
 test('telemetry weights CPU across nodes and preserves zero versus unavailable readings',()=>{
  const pve={ok:true,data:{nodes:[{cpu:.5,maxcpu:4,mem:10,maxmem:20},{cpu:.1,maxcpu:12,mem:40,maxmem:80}],guests:[{status:'running'},{status:'stopped'}]}};
- const s=sampleSnapshot(1,{ok:true,data:{sensors:[{name:'Pwr Consumption',unit:'Watts',value:0},{name:'Inlet Temp',unit:'degrees C',value:24}]}},pve);
+ const s=sampleSnapshot(1,{ok:true,data:{power:'on',sensors:[{name:'Pwr Consumption',unit:'Watts',value:0},{name:'Inlet Temp',unit:'degrees C',value:24}]}},pve);
  assert.equal(s.cpu,.2);assert.equal(s.memory,.5);assert.equal(s.power,0);assert.equal(s.temperature,24);assert.equal(s.running,1);
  const offline=sampleSnapshot(2,{ok:false},{ok:false});assert.equal(offline.cpu,null);assert.equal(offline.memory,null);assert.equal(offline.power,null);assert.equal(offline.running,null);
 });

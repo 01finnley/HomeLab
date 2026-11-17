@@ -1,6 +1,6 @@
 {
   "name": "idrac-management",
-  "version": "0.6.0",
+  "version": "0.20.0",
   "private": true,
   "type": "module",
   "description": "Local iDRAC7 and Proxmox control dashboard",
@@ -11,6 +11,24 @@
     "start": "node server/index.mjs",
     "demo": "node server/index.mjs --demo",
     "test": "node --test",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "observer:files": "node scripts/observer-files.mjs",
+    "observer:zeek": "node scripts/observer-zeek.mjs",
+    "live": "node scripts/open-live.mjs",
+    "devices:setup": "node scripts/devices-setup.mjs",
+    "presence:setup": "node scripts/presence-setup.mjs",
+    "presence:check": "node scripts/presence-check.mjs",
+    "presence:audio:setup": "node scripts/presence-audio-setup.mjs",
+    "presence:audio:list": "node scripts/presence-audio-check.mjs --list",
+    "presence:audio:authorize": "node scripts/presence-audio-check.mjs --authorize",
+    "presence:audio:check": "node scripts/presence-audio-check.mjs",
+    "presence:usb:setup": "node scripts/presence-usb-setup.mjs",
+    "presence:usb:list": "node scripts/presence-usb-check.mjs --list",
+    "presence:usb:authorize": "node scripts/presence-usb-check.mjs --authorize",
+    "presence:usb:check": "node scripts/presence-usb-check.mjs",
+    "presence:record:setup": "node scripts/presence-record-setup.mjs",
+    "presence:record:list": "node scripts/presence-record-check.mjs --list",
+    "presence:record:authorize": "node scripts/presence-record-check.mjs --authorize",
+    "presence:record:check": "node scripts/presence-record-check.mjs"
   }
 }

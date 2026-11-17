@@ -1,40 +1,218 @@
-# Validierung · v0.6
+# Validierung v0.20 · 26.10.2026
 
-Stand: 16.10.2026. Lokal auf macOS mit Node.js v25.2.1 geprüft; Projektvorgabe Node.js >=22.
+- Vollständiger abschließender Node-Testlauf **198/198 bestanden**, Tapo-Python-Helfertests **8/8 bestanden**. Gezielte Journal-/Aufnahme-/Kamera-Prüfungen **25/25 bestanden**. JavaScript-Syntax geprüft. Bestehende Server-, Proxmox-, Energie-, Editor-, Katalog- und Raumprüfungen bleiben enthalten.
+- Aufnahme: feste 48 Stunden unabhängig von altem 30-Tage-Wert, eigenständiges Videobudget, gespeicherte und sortierte MP4-Abschnitte, frühere Fotoeinträge ohne erfundene Videos migriert. Alte Startbilder und einzelne alte Clips eines kürzlich beendeten Ereignisses werden ebenfalls entfernt.
+- Ereignislöschung: Startbilder, Clips, Metadaten und laufende Aufnahme entfernt; kein sofortiges Wiederanlegen während derselben Anwesenheit. Vorgemerkte Dateibereinigung überlebt Neustarts. Deaktiviertes Video startet keinen Helfer und lässt Fotojournal verfügbar.
+- HTTP: echte Video-Range-/HEAD- und Suffix-Anfragen einschließlich Safari-typischem bytes=0-1-Probezugriff; ungültige Bereiche 416. Video und Löschen mit bestehendem LAN-/Host-/Origin-/CSRF-/CSP-Schutz, keine privaten Datenordner statisch erreichbar.
+- Nativer macOS-Aufnahmehelfer kompiliert und ad-hoc signiert, Signaturprüfung und Selbsttest ohne Capture erfolgreich. Eine synthetische Quelle wurde durch die echte Node→Native→Journal-Pipeline verarbeitet: **21 Videoframes, 4,408 Sekunden, eine Videospur, keine Tonspur**, Modus 600, letzter Clip beim Beenden finalisiert und Schreibsperre anschließend freigegeben. Kein Webcam-/Mikrofonzugriff dabei.
+- Separater synthetischer Encoder-Test mit zwei JPEG-Perspektiven und erzeugtem Sinuston: erster Clip **8,000 Sekunden, eine Video- und eine AAC-Tonspur**, erfolgreicher Wechsel in den zweiten Clip. Der private Demo-MP4-Asset wurde daraus erzeugt; keine echten Bilder oder Mikrofonaufnahmen. USB-/Logitech-Ton auf dem tatsächlichen Mac mini bleibt dort zu prüfen. Ton-Zeitstempel werden vom Capture-Session-Takt in den Host-Takt umgerechnet.
+- Browser-QA: MP4-Abspielen mit 1280 × 512 Pixeln, automatische Fortsetzung über mehrere Clips, Vorschau, Perspektivvergrößerung, Spulen und stummer Audio-Umschalter. Mobile Liste→Detail→Zurück, Löschbestätigung öffnen/abbrechen und sichtbare Zeitangaben. Größen 320 × 740, 390 × 844, 1024 × 768 und 1440 × 1000: keine horizontale Überbreite im Journal. Präsenz-/Journal-Schaltflächen auf dem Handy jeweils 44 Pixel hoch und ohne Überlappung. Keine Prüfung auf echter Fire-Hardware behauptet.
+- ZIP aus Positivliste mit sauberer Quellkopie. Frisch entpackte Demo: neue Version, Routen, echte MP4-Bytes und Range-Playback, Ereignisende, Neustart-Erhalt der Medien, geschützte Löschroute und vollständige Entfernung des Testereignisses geprüft. Keine Zugangsdaten, echten Medien, Laufzeitdaten, CA, virtuellen Umgebungen oder nativen Binärdateien enthalten. Die zwei Demo-JPEGs und eine Demo-MP4 sind ausschließlich synthetisch.
 
-`npm run check`: erfolgreich. `npm test`: **41 bestanden, 0 fehlgeschlagen**.
+---
 
-## Automatisierte Prüfungen
+# Validierung v0.19 · 26.10.2026
 
-Die bestehenden Prüfungen für LAN/CIDR, Host/Origin, CSRF, Aktionsbestätigung, Audit, feste IPMI-Befehle, TLS/Secrets, Gastdetails, Exporte und Browser-Sicherungen bleiben enthalten. Der komplette Energie-Testumfang läuft weiter: Trapezberechnung zu kWh, echte Nullwerte, Aktivitätszuordnung, Messlücken/Neustarts, Tarifwechsel, lokale Tagesgrenzen, Sommer-/Winterzeit, Journal-Wiederherstellung, Schreibfehler, Sperren und automatischer Sammler ohne Browser.
+- Vollständiger Node-Testlauf **189/189 bestanden**, Python-Helfertests **8/8 bestanden**. Nach letzten Journal-/Vorschaukorrekturen gezielt **29/29** Präsenz-/Journal-/Kamera-Prüfungen, nach Ergänzung der unabhängigen Bereinigung **10/10** Journalprüfungen. JavaScript-Syntax erfolgreich geprüft.
+- Journal: bestätigter Beginn, nur ein Bildpaar pro Phase, getrennte Zeitpunkte, kurzfristiges Nachholen einer fehlenden Perspektive, Größen-/Frische-/JPEG-Prüfung, kurze Lücken zusammenfassen, Ende ohne zusätzliche Abwesenheits-Nachlaufzeit. Lichtpause und reine Beobachtung beeinflussen die Aufzeichnung nicht; Geräusche allein starten keine Sitzung.
+- Störungen: unsichere Bilder sind keine sichere Abwesenheit, lange Sichtungslücken und ausgelassene Prüfungen unterbrechen, Neustart/Shutdown/rückwärts laufende Uhr bleiben markiert. Fehlende Bilder bei frühen Unterbrechungen bleiben nicht unbegrenzt „ausstehend“.
+- Speicherung: atomare Dateien, Modus 700/600, einzelne Schreibinstanz, Schreibfehler sichtbar, beschädigter Index wird nicht überschrieben, Symlink-Ziele abgewiesen. Zeit-/Anzahl-/Bildbudgetgrenzen löschen nur eigene alte Einträge. Bildquota zusätzlich mit großen synthetischen JPEG-Fixtures geprüft.
+- HTTP: registrierte UUID/Kamera-Bildpfade, no-store/private, same-origin-Ressourcenregel, fremde Ursprünge und Hosts abgelehnt, beliebige Pfade/Parameter und Zugriff auf data/ oder private Quelldateien gesperrt. Bestehende LAN-/CSRF-/CSP-Schutzregeln bleiben erhalten.
+- Browser-QA ausschließlich mit synthetischen Kameraillustrationen: Journal öffnen/schließen, laufende Dauer, automatisch beendeter Aufenthalt nach Demo-Abwesenheit, beide geladenen Bilder, Datumsfilter und leerer Tag, Wechsel aus Präsenzfenster. Layouts 1440 × 900, 1024 × 768 und 390 × 844; keine horizontale Überbreite im Journal, keine Konsolenfehler. Hintergrund-Vorschau pausiert hinter Dialogen; Vorschauen berücksichtigen den Bereich der Devices-Überschrift.
+- USB-Helfer mit aktualisiertem macOS-Hinweis erfolgreich kompiliert und signiert; Codesign-Verifikation und Selbsttest ohne Capture bestanden. **Keine MacBook-Webcam und kein MacBook-Mikrofon geöffnet; keine echten Kamerabilder für dieses Update gespeichert oder echte Lichtbefehle gesendet.** Reale positive Anwesenheit und beide Kameraperspektiven sind nach dem Kopieren auf dem Mac mini zu prüfen.
+- Saubere ZIP aus Positivliste, bytegleich mit Quellkopie. Frisch entpackte Demo prüft neue Journal-/JPEG-Routen, dauerhafte Dateien, Statusübergang, bisherigen Live-/30-Sekunden-Rückblick, CSRF und Neustart-Erhalt der Bilder. Keine .env, CA, Originalfotos, echten Kamerabilder, Laufzeitjournale, Logs, Binärdateien oder virtuellen Umgebungen. Die beiden Demo-JPEGs sind ausdrücklich synthetisch.
 
-Neue bzw. angepasste Prüfungen bestätigen:
+---
 
-- Der einmalige Start wartet auf Konfiguration und Oberflächen-Assets, niemals auf einen Geräte-Statusaufruf. Fehler sind wiederholbar.
-- Genau vier Hauptkategorien und eine Zuordnung aller bisherigen Funktionsbereiche.
-- Home und Einstellungen benötigen keinen Gerätedatensatz; das Energiejournal lädt unabhängig davon.
-- Direkte VM-/LXC-Links werden validiert. Ungültige Ziele fallen auf Home zurück.
-- Gleichzeitige Anfragen werden zusammengeführt; frische Werte werden geteilt und erfolgreiche Werte bei fehlgeschlagenem Refresh behalten.
-- Unvollständige Statusantworten ersetzen keine validierten Steuerungsdaten.
-- Alle Browser-Module einschließlich navigation.mjs werden mit JavaScript-MIME ausgeliefert.
+# Validierung v0.18 · 26.10.2026
+
+- Vollständiger Node-Testlauf **179/179 bestanden**, Tapo-Python-Tests **8/8 bestanden**. Abschließende Kamera-/Raumprüfungen **20/20**, Kamera-Puffer-/HTTP-Prüfungen nach Ergänzung der Verbindungsgrenze **6/6**. JavaScript-Syntax erfolgreich geprüft.
+- Bildpuffer: 30-Sekunden-Ablauf, Zeitpunktauswahl, fehlende Historie, JPEG-Header-/Größenprüfung, ungültige Zeitwerte und Speichergrenze mit angepasster Puffer-Bildrate. Kein Aufblasen einer Lücke zu vermeintlich vorhandenem Video.
+- Gemeinsame Quelle: je ein Tablet-Stream und ein USB-Prozess versorgen Liveansicht, Rückblick und Personenerkennung. Mehrfachstart erzeugt keine weitere Quelle. Veraltete Bilder werden nicht als Live ausgegeben; Schließen leert Puffer und beendet Quellen.
+- HTTP: feste Kamera-IDs und Parameter, JPEG-/Multipart-Antworten, no-store/private und same-origin-Ressourcenregel, fremde Ursprünge abgelehnt, abgelaufene Bilder 410, maximal vier Streams pro IP / zwölf insgesamt. Serverende beendet auch offene Zuschauer. Die bestehenden LAN-/Host-/CSRF-/CSP-Grenzen bleiben erhalten.
+- Native USB-Erweiterung mit bis zu acht angeforderten Bildern/s erfolgreich auf dem MacBook kompiliert und signiert, Integritätsprüfung und Selbsttest ohne Capture erfolgreich. **Keine MacBook-Webcam und kein MacBook-Mikrofon geöffnet oder freigegeben.** Die tatsächliche Logitech-Bildrate und Freigabe gehören auf den Mac mini.
+- Echter Tablet-Test: acht JPEGs mit 640 × 480 Pixeln, zusammen 246246 Bytes, in etwa 870 ms aus dem laufenden MJPEG-Empfang verarbeitet. Quelle danach geschlossen. Keine Bilddateien, keine Tonaufnahme, keine Lichtbefehle. Dies ist ein kurzer Empfangstest, keine Garantie für Bildrate oder Langzeitbetrieb.
+- Browserprüfung mit eindeutig beschrifteten synthetischen Kameraillustrationen: Kamera-Geräteauswahl, zwei schwebende Vorschauen, Öffnen/Schließen, Live, −30 s, Zeitregler per Tastatur, Pause, Quellenwechsel und responsives Layout. Handybreite 390 px: keine Überbreite, geladenes JPEG sichtbar. Große Ansicht und Raumfokus weiterhin verfügbar. Keine Prüfung auf dem tatsächlichen Fire-Tablet behauptet.
+- Kamera-Vorschau und die bestehende reine Raumkino-Ansicht bleiben getrennt. Raumgeometrie erhält reale Kameragehäuse bzw. Tablet-Linse mit Ankern; Lichtgeräte und sämtliche bisherigen Server-/Energie-/Datei-/Editorfunktionen bleiben enthalten.
+- Saubere ZIP aus Positivliste, bytegleich mit der bereitgestellten Quellkopie, anschließend frisch entpackte Demo mit Bild-/Stream-/Rückblick-Routen und vorhandenen Geräte-/Schutzfunktionen geprüft. Keine .env, CA, Originalfotos, echten Kamerabilder, Datenjournale, Logs, Umgebungen oder nativen Binärdateien. Zwei private JPEG-Assets sind ausschließlich programmatisch erzeugte und im Motiv beschriftete DEMO-Illustrationen.
+
+---
+
+# Validierung v0.17 · 25.10.2026
+
+- Vollständiger Node-Testlauf **173/173 bestanden**, abschließende Präsenz-/USB-/Audio-Prüfungen **25/25**, nach der letzten Innenwand-Korrektur Raum-/Raumkino-Prüfungen **14/14**. Unveränderter Tapo-Python-Helfer **8/8 bestanden**. JavaScript-Syntax erfolgreich geprüft.
+- Gemessene Architektur: 320 × 360 cm, Kniestock 110 cm, Bett 200 × 100 cm quer. Möbelpositionen, Schreibtischhöhe 74 cm, niedriges Regal über Monitoren, drei Bettkästen, breiter Schrank; begrenzte endliche Grafikpuffer. Innenwand erscheint von innen, gibt die äußere Übersicht frei. Kamerafahrt weiterhin stetig in Position und Geschwindigkeit, einschließlich Schleifengrenze.
+- Native Vision-Erweiterung, Audio- und USB-Helfer auf dem MacBook kompiliert; ad-hoc signierte Audio-/USB-App-Bundles erfolgreich verifiziert. Beide Helfer im Selbsttest ohne Capture erfolgreich gestartet. **Kein MacBook-Mikrofon und keine MacBook-Webcam geöffnet oder freigegeben.** Native Binärdateien werden nicht ausgeliefert, sondern auf dem Mac mini gebaut.
+- Erneuter echter Tablet-Test vom MacBook ohne Lichtbefehle: drei JPEGs mit dem erweiterten Vision-Helfer verarbeitet, etwa 2805 / 848 / 958 ms einschließlich Empfang; jeweils 0 sichere Personensignale, etwa 21 % Bildhelligkeit und 16 % Kontrast. Bilder nur im RAM. Das erste Bild lag beim Start der nativen Auswertung deutlich langsamer; keine 1-Hz-Garantie. Ein positiver Test mit einer Person im Sichtfeld gehört auf den Mac mini.
+- USB-Fusion mit simulierten Frames geprüft: eine positive Perspektive genügt; gültige Abwesenheit erfordert beide Kameras; dunkle, fehlende, eingefrorene und überalterte Bilder können keine Abwesenheit beweisen. Positives USB-Signal schaltet im Fixture ein; Ausfall bei leerem Tablet lässt das Licht unverändert. Kein doppelter Personen-Nebel derselben Sichtung; stärkere Perspektive liefert grobe Position. Die echte Logitech am Mac mini wurde nicht hardwareseitig geprüft.
+- Audio-Fixtures prüfen Grundpegel, stationäres Lüfter-/Musiksignal, mehrere getrennte Ereignisse, Eingabegrenzen, veraltete Werte, feste Prozessargumente, fehlende Berechtigung und Prozessende. Ton allein erzeugt keine Anwesenheit oder Einschaltaktion. Unterstützung jüngster Sichtungen endet spätestens nach 45 Sekunden, ohne erfundene Raumposition. Kameraausfälle bleiben unbekannt. Tatsächlicher Mac-mini-Eingang und Berechtigung vor Ort prüfen.
+- Browserprüfung mit ausdrücklich gekennzeichneten Demodaten: neue Raumproportionen und Detailfahrt auf großer Anzeige und Handyformat, große Uhr/Präsenz, Geräteansicht/Präsenzdialog; keine neuen Browserwarnungen. Die Fire-Hardware selbst wurde nicht geprüft.
+- LAN-/Host-/Origin-/CSRF-/CSP-Grenzen bestehen fort. Kamera-/Audio-Geräteauswahl bleibt serverseitig, keine Browserfreigabe oder neue Netzwerkports. Demo öffnet niemals Kamera/Mikrofon. Bestehende Server-, Proxmox-, Energie-, Dateien-/Editor- und Lichtfunktionen bleiben enthalten.
+- ZIP aus Positivliste erstellt und bytegleich mit der sauberen Quellkopie geprüft. Frisch entpackte Demo mit UI-Routen, privaten Ausschlüssen, Geräteaktionen, Schutzregeln und erweitertem Präsenzstatus geprüft. Keine .env, CA, Originalfotos, Laufzeitdaten, Logs, Aufnahmen, Python-Umgebungen oder nativen Binärdateien enthalten.
+
+---
+
+# Validierung v0.16 · 25.10.2026
+
+- Vollständiger Node-Testlauf: **161/161 bestanden**. Abschließende Raum-/Raumkino-Prüfungen: **14/14 bestanden**. Tapo-Python-Helfer **8/8 bestanden**. JavaScript-Syntaxprüfung erfolgreich.
+- Kamerafahrt: endliche Geometrie auf Hoch-/Querformaten, Besuch aller drei Lichtgeräte, stetige Position UND Geschwindigkeit an jedem Übergang und an der Schleifengrenze; keine separaten Zwischenhalte.
+- Personen-Nebel: begrenzte anonyme Rechtecke, Links-/Rechts- und Spiegelungskonfiguration, geschätzte Distanz aus scheinbarer Oberkörpergröße, begrenzter Raum, keine ungeprüften Zusatzfelder; Ausblendung bei fehlender, unklarer oder veralteter Präsenz. Frische Positionen nur nach bestätigter Person.
+- Gemeinsamer Renderer: Nebel stellt Tiefen-/Blendzustand wieder her und gibt Ressourcen frei. Die bisherige Raumkamera und die Datei-Galaxie behalten ihr Verhalten. Auch bei pausierter Kamerafahrt werden neue Positionsdaten sichtbar.
+- Neue Route `/room` und Module verwenden weiterhin LAN-/Host-/Origin-/CSP-Schutz. Keine Kameraadresse, Passwörter oder privaten Helferdateien im Browser. Die Anzeige selbst sendet keine Lichtbefehle und beeinflusst keine manuelle Vorrangpause.
+- Neue Bildrate: standardmäßig 1000 ms; keine parallele Erkennung. Die bestehenden Tests für Lichtaktionen, Abwesenheit, Ausfälle und manuelle Bedienung bleiben erfolgreich.
+- Native Apple-Vision-Erweiterung auf dem **MacBook** erfolgreich kompiliert. Vier aktuelle echte Tablet-Bilder mit dem neuen Helfer verarbeitet: 971, 417, 390 und 462 ms für Empfang plus Auswertung. Zusätzlich zehn aufeinanderfolgende aktuelle Bilder über den vollständigen Präsenzdienst im reinen Beobachtungsmodus geprüft: keine Stream-, Erkennungs- oder Standbildfehler. Keine Bilder gespeichert, keine echten Lichtbefehle gesendet. Alle Auswertungen meldeten kein Personensignal. **Eine echte Personenposition bzw. deren Genauigkeit wurde daher nicht bestätigt.** Der Nebel und seine räumliche Zuordnung wurden mit ausdrücklich simulierten Demodaten geprüft; Kamerakalibrierung und positiver Personentest gehören auf den Mac mini.
+- Browser-QA auf dem MacBook: große und schmale Ansichten, automatisches Ausblenden der Bedienung, Pause/Weiterfahrt, Uhr unabhängig von Bewegung, Kamera-unbekannt-Anzeige, Einstieg aus Devices und Browser-Zurück/Vorwärts. Breiten 1440, 768, 390, 320 sowie schmales Querformat; keine horizontale Überbreite am neuen Einstieg. Keine Prüfung auf der tatsächlichen Fire-Hardware behauptet.
+- ZIP aus Positivliste, frische entpackte Demo-Kopie geprüft. Keine .env, CA, Originalfotos, Bildarchive, Logs, Datenverzeichnisse, virtuelle Python-Umgebung oder native Binärdateien enthalten. Native Einrichtung erfolgt auf dem Zielgerät. Port 3100 und die Nutzerinstallation werden nicht verändert.
+
+---
+
+# Validierung v0.15 · 25.10.2026
+
+- Vollständiger Node-Testlauf: **152/152 bestanden**. Abschließende Präsenz-/Raumtests nach kleinen Statuskorrekturen: **19/19 bestanden**. Unveränderter Tapo-Helfer: **8/8 Python-Tests bestanden**. JavaScript-Syntaxprüfung erfolgreich.
+- Neue Verhaltensprüfungen: bestätigte Anwesenheit → ein, durchgehende Abwesenheit → dimmen/aus, Rückkehr → Helligkeit zurück; manuelle Vorrangpause, veraltete/in-flight Zustände, Abbruch bei Kameraausfall/unklarem/dunklem/eingefrorenem Bild, Fehler ohne automatische Schreibwiederholung, deaktivierte Aktionen, Hintergrund-Lebenszyklus, langsames/offline Tapo blockiert WiZ nicht vor dessen Aktion.
+- Kameraadapter: begrenzte fragmentierte JPEG/MJPEG-Antworten, HTTP503/Redirect/HTML/Übergröße abgewiesen, Hilfsprozess nur mit Bilddaten auf stdin, keine Rückgabe unbekannter Felder. Präsenz-API mit LAN-/Host-/Origin-/CSRF-Schutz; keine frei eingespeisten Erkennungen, Ziele oder URLs aus dem Browser.
+- Native Apple-Vision-Helfer auf dem **MacBook** erfolgreich kompiliert. Drei neue Zimmerfotos wurden ohne Personensignal ausgewertet; ungültiges Bild wurde abgewiesen. Originalfotos und kompiliertes Programm sind nicht im Paket.
+- Nach der Kamerakorrektur des Nutzers: `presence:check` empfing ein vollständiges Bild vom echten Tablet. Danach vier weitere aufeinanderfolgende Bilder über die vollständige Erkennungskette im **reinen Beobachtungsmodus** geprüft. Alle vier meldeten kein Personensignal, keine Kamera-/Helferfehler und ausreichende Bildhelligkeit. Frames nur im Arbeitsspeicher, keine Bilddateien oder Aufnahme. **Kein positiver Personentest und keine echten Lichtaktionen mit der neuen Automatik auf dem Mac mini behauptet.** Dort abschließend mit Person im Sichtfeld prüfen.
+- Im Browser auf dem MacBook mit ausschließlich Demolichtern: Pause/Fortsetzen, gültige Abwesenheit und Aktionsjournal mit Dimmen/Ausschalten beider Geräte geprüft. Zimmerproportionen und Smartphone-Ansicht visuell kontrolliert; Kamera-, Energie-, Datei-, Editor- und Serverfunktionen bleiben separat.
+- ZIP aus Positivliste: keine .env, Zugangsdaten, CA, privaten Fotos, Laufzeitdaten, Logs, Python-Umgebung oder nativen Binärdateien. Skripte bleiben ausführbar. Frisch entpackte Demo-Kopie prüft Version, Routen, Präsenz-/Licht-API und Zugriffsschutz. Benutzerinstanz auf Port 3100 bleibt unberührt.
+
+---
+
+# Validierung v0.14 · 2026-10-25
+
+## Automatische Prüfung
+
+- **139/139 Node-Tests bestanden**, einschließlich der bisherigen Geräte-, Sicherheits-, Energie-, Editor-, Katalog- und Kameraflugregressionen. **8/8 Python-Helfertests bestanden**. JavaScript-Syntaxprüfung erfolgreich; zuletzt geänderte Module zusätzlich geprüft.
+- Fünf neue Raumtests prüfen die erkennbaren Architektur-/Möbelobjekte, begrenzte endliche Grafikpuffer, bestätigte Lichtfarben und neutrale unbekannte/ausgeschaltete Zustände, ausblendbare Decke bei Erhalt aller drei Geräte, den bisherigen Kosmos und den Erhalt der Kamera anderer Kapitel. Der Raum-Renderer gibt den Grafikzustand und seine Ressourcen wieder frei.
+- Nach dem letzten grafischen Feinschliff die fünf Raumtests erneut erfolgreich ausgeführt.
+- Geräteadapter, Konfiguration/Zugangsdatenbehandlung, Tapo-Helfer und dessen Paketversionen, Energie-, Telemetrie- und Editor-Backend sowie Datei-Renderer, Ordneräste und Kameraflug sind bytegleich mit v0.13.1. Keine neue Hardware-Schreibaktion für dieses Darstellungsupdate ausgeführt.
 
 ## Browserprüfung
 
-- Home, Serverübersicht, Hardware, Monitor, Dienste, Aktivitäten, Einstellungen und Energie im Demo-Modus geöffnet. VM-Konfiguration und Konsolenlinks bleiben erreichbar. Neustart einer simulierten VM öffnet die unveränderte Bestätigung mit Zielnummer; ohne Bestätigung erfolgt keine Aktion.
-- Vier feste Dock-Schaltflächen auf Mac, iPad und Handy. Höhe 76 px, Abstand 12 px bei 390 px Breite, mobile Kachelradien 15 px. Unterbereiche bleiben innerhalb der aktuellen Kategorie erreichbar.
-- Breiten 320, 390, 768 und 1280 px: kein horizontales Dokument-Überlaufen in den geprüften Ansichten. Breite Tabellen behalten ihre eigenen Scrollflächen.
-- Neutrale Glasnuancen, ruhige Bewegung und deckende Darstellung umgeschaltet; anschließend Silber und Liquid Glass wiederhergestellt. Alte Browser-Einstellungen bleiben einlesbar.
-- Separate lokale Testinstanz mit neun Sekunden verzögerter Statusantwort: Home benötigt nur Bootstrap/Assets; das Energiejournal lädt ohne Geräte-Status. Während einer Geräteabfrage bleibt Home sofort erreichbar. Kein zweiter Vollbild-Lader und keine animierte oder beschäftigte Dock-Schaltfläche.
-- Direkten Gastlink vor Ende seiner Abfrage verlassen: verspätete Antwort lässt Home geöffnet und öffnet keinen Gastdialog.
-- Künstlicher HTTP-Fehler: Meldung und Wiederholung erscheinen im betroffenen Inhaltsbereich. Navigation bleibt verfügbar. Nach Wiederherstellung der Antwort werden die Daten angezeigt.
-- Keine JavaScript-Fehler im abschließenden Protokoll der normalen Demo. Desktop- und Handy-Vorschauen gespeichert.
+- Nur simulierte Demolichter: Devices öffnen, Farbe anwenden, zwischen Zimmer und Kosmos wechseln, Perspektive/Draufsicht, Wolkendecke ein-/ausblenden und Raumfokus bedient. Lichtlabel im großen Modell öffnet wieder die Lichtbedienung.
+- Datei-Atlas nach dem Raumwechsel aufgerufen und zurückgekehrt; Katalog und Beschriftungen verfügbar. Konsole der geprüften Ansicht ohne JavaScript-/WebGL-Fehler.
+- Viewports 1440×900, 768×1024, 390×844 und 320×740 geprüft; keine horizontale Seitenüberbreite in den gemessenen schmalen Ansichten. Am Handy kompaktes Modell und große Raumansicht bedient. Dies ersetzt keinen Test auf echtem iOS-/Fire-Tablet.
+- Modell ist eine Interpretation der sechs Nutzerfotos mit geschätzten Proportionen. Die Originalfotos, darin abgebildete Personen und private Bildschirminhalte werden nicht als Web-Assets oder Modellpersonen übernommen. Screenshots zeigen ausschließlich das erzeugte Modell mit simulierten Lichtzuständen.
 
-## Paketprüfung und Grenzen
+## Kamera und Paket
 
-Das ZIP enthält ausschließlich Quellcode, Beispielkonfiguration, Icons, Startskripte, Tests und Dokumentation. Keine echte .env, CA-/Secret-Dateien, Betriebslogs, Energieaufzeichnungen, Lock-Dateien, node_modules oder Testhilfsserver. .env.example ist gegenüber v0.5 unverändert. Vorhandene data/energy-Daten und Tarife bleiben kompatibel; vor dem Umstieg den alten Server sauber beenden und den Datenordner übernehmen.
+- Gemeldeten WallPanel-Endpunkt 10.0.10.33:2971/camera/stream lesend geprüft. Beim ersten Test war der TCP-Port nicht erreichbar; beim späteren Test antwortete er mit HTTP 503 statt eines MJPEG-Streams. Kein Kamerabild abgerufen oder gespeichert. Anleitung für den integrierten MJPEG-Stream und kostenlose Alternative in CAMERA.md. Keine Personenerkennung oder kameragesteuerte Abschaltung in diesem Update implementiert oder aktiviert.
+- ZIP aus Positivliste, ohne .env, Zugangsdaten, Zertifikate, Fotos, Kameraaufnahmen, Laufzeitdaten, Logs, node_modules oder .venv-tapo. Archivintegrität, Quellgleichheit und ausführbare Startdateien werden vor Auslieferung geprüft.
+- Frisch entpackte Demo-Kopie prüft Version, bestehende Einstiege, neue Grafikmodule, Licht-API und gesperrte private Dateien. Die Benutzerinstanz auf Port 3100 bleibt unverändert.
 
-Das frisch entpackte ZIP startete im echten Betriebsmodus auf einem separaten Port ohne Paketinstallation. HTML, vier Kategorien und alle Browser-Module wurden erfolgreich abgerufen; private Dateien blieben gesperrt. Ohne konfigurierte Geräte waren kein Beispieltarif und keine Demo-Verbrauchswerte vorhanden, fehlende Sensorwerte wurden als Lücken behandelt. Syntaxprüfung und alle 41 Tests bestanden auch aus dem frisch entpackten Paket. Archivintegrität und ausführbare Startskripte wurden geprüft.
+---
 
-Alle Gerätewerte und Power-Aktionen wurden simuliert. Echte Erreichbarkeit, Sensorumfang, Zertifikate und Rechte müssen mit deiner vorhandenen Konfiguration bestätigt werden. Responsive Browsergrößen ersetzen keine Prüfung auf physischen Apple-Geräten.
+# Validierung v0.13.1 · 2026-10-25
 
-Die automatische Aufzeichnung und LAN-/VPN-Schutzmechanismen wurden nicht geändert. Verbrauch benötigt einen laufenden Mac und Node-Server; fehlende Zeiten bleiben Messlücken. IPMI-Werte ersetzen keinen externen Stromzähler.
+## Reale Geräte und Fehlerursachen
+
+- WiZ unter 10.0.10.19: Ausgangszustand Rot, 4 %, eingeschaltet. Den ursprünglichen RGB-Befehl mit temp=0 reproduziert: -32602 / Invalid params. Minimaler RGB-/Helligkeitsbefehl akzeptiert und durch getPilot bestätigt. Farbe und reine Helligkeit zusätzlich über die Browser-UI/API geändert; Ausgangswerte anschließend wiederhergestellt und separat ausgelesen.
+- Eine einzelne verlorene WiZ-Statusantwort nach akzeptierter Änderung beobachtet. Leseabfragen werden deshalb bei einem Timeout einmal begrenzt wiederholt. Schreibbefehle werden niemals automatisch wiederholt. Regression prüft genau diesen Unterschied.
+- Tapo L530E(EU) unter 10.0.10.39 meldet TPAP. Bisheriger python-kasa-Adapter scheiterte mit UnsupportedDeviceError vor der Anmeldung. Neuer Adapter tapo 0.12.0 authentifiziert erfolgreich. Reale Farbe, Helligkeit, Weißtemperatur und bestätigtes Zurückstellen auf Rot / 100 % geprüft.
+- Browser mit echten Lampen: WiZ-Helligkeit/Farbentwurf anwenden, Tapo-Helligkeit/Weißlicht anwenden, reine Helligkeitsänderung im Weißmodus und Rückkehr zum Ausgangszustand geprüft. Kontroll-API verwendet weiterhin Origin, CSRF, Schreibfreigabe und Audit. Der vorübergehende QA-Server simuliert nur die unveränderten R720-/PVE-Daten und greift nicht auf diese Server oder das persönliche Home-Inventar zu.
+- Zugangsdaten ausschließlich aus dem Nutzerauftrag im Arbeitsspeicher und per stdin zum lokalen Testprozess/Helfer übergeben. Nicht in Quellcode, .env, Befehlsargumente, Screenshots, Aktionsprotokolle oder ZIP geschrieben. Kein Tapo-Sicherheitsmodus verändert.
+
+## Regression, Einrichtung und Paket
+
+- Vollständiger Node-Testlauf: **134/134 bestanden**. **8/8 Python-Tests bestanden**. JavaScript-Syntaxprüfung erfolgreich.
+- Zusätzliche Prüfungen für exakte gültige WiZ-RGB-Parameter, lesende UDP-Wiederholung ohne Schreibwiederholung, Rückzug bei abgelehnter Anmeldung und typisierte Tapo-Einzelanfragen samt anschließendem Statusabruf. Helfertests prüfen Farbe, Weißtemperatur, Helligkeit ohne Moduswechsel, unbekannte Werte und bereinigte Fehler für Anmeldung, Sperre und Handshake.
+- Setup-Skript im neuen Projekt erfolgreich ausgeführt: tapo==0.12.0 und tzdata==2026.5 aus festen PyPI-Versionen. Binärpakete für Apple Silicon und Intel vorhanden; kein unversionierter Fork und kein Compiler erforderlich. Bestehende .env-Variablen bleiben gültig; Einrichtung nach diesem Update erneut ausführen.
+- Die übrigen Server-, Energie-, Editor-, Navigations- und Grafikfunktionen bleiben gegenüber v0.13 unverändert; Versionsanzeigen wurden aktualisiert. Im Frontend betrifft die Korrektur nur das Versenden reiner Helligkeitsänderungen und die zugehörige Beschriftung.
+- ZIP aus Positivliste; keine privaten Konfigurationen, Zugangsdaten, Zertifikate, Laufzeitdaten, Python-Umgebung oder Logs. Archivintegrität, Dateiinhalte und ausführbare .command-Dateien werden vor Übergabe geprüft. Eine frisch entpackte Demo-Kopie prüft Version, Licht-API und Schutzregeln.
+
+---
+
+# Validierung v0.13 · 2026-10-25
+
+## Automatische Prüfung
+
+- **131/131 Node-Tests bestanden**, einschließlich aller bisherigen Energie-, Sicherheits-, Katalog-, Editor- und Flugregressionen. `npm run check` erfolgreich. Nach dem letzten rein grafischen Feinschliff wurden die 16 Devices-Tests und die Syntaxprüfung erneut erfolgreich ausgeführt.
+- **5/5 Python-Helfertests bestanden**: simulierte Geräte, Farben/Weißtemperatur, typisierte Aktionen, Authentifizierungsfehler und abgewiesene öffentliche IP. Keine echten Zugangsdaten verwendet.
+- Neue Prüfungen für private feste Ziele, begrenzte UDP-Anfragen, Antwortquelle/Port/Methode/ID, Cache und parallele Abrufe, fehlende Einrichtung, Schreibfreigabe, Sperren/Abkühlzeit, erforderliches Audit vor dem Schreiben, Statusbestätigung danach, Origin/CSRF/Schemaprüfung, verspätete Pollantworten und ausschließlich simulierte Demo-Transporte.
+- Der optionale Tapo-Helfer wurde mit Python 3.14 in einer frischen isolierten Umgebung installiert. Python-kasa 0.11.0.1 und die verwendeten API-Signaturen geprüft. Die getesteten Paketversionen sind festgehalten; diese lokale Umgebung wird nicht mitgeliefert.
+- Energie-/Telemetry-/Provider- und Editor-Backend sowie Kamera-Flug, Ordneräste und Editor-Frontend sind bytegleich mit v0.12.2. Die bisherigen moderaten Dateinamen-Größen bleiben erhalten.
+
+## Browser und Geräte
+
+- Demomodus: Devices öffnen, WiZ wählen, Farbentwurf anwenden, Ein/Aus und deaktivierte Regler bei ausgeschaltetem Licht geprüft. Tapo-Helligkeit und Weißtemperatur angewendet und bestätigten Rückgabestatus angezeigt. Hue bleibt unbekannt, ohne Steuerelemente.
+- Datei-Atlas aufgerufen und zurück zu Devices gewechselt; Kategorie auch mit Leertaste auf der fokussierten Schaltfläche bedient, ohne versehentlich die Szene zu pausieren.
+- WebGL-Ansicht bei 1440×900, 768×1024, 390×844 und 320×740 geprüft. Keine horizontale Seitenüberbreite. Mobile Tapo-Konsole bis zum Weißlicht-Regler gescrollt; alle Regler erreichbar. Farbpunkte haben vergrößerte Bedienflächen. Keine JavaScript-/WebGL-Warnungen oder Fehler in der geprüften Browserkonsole.
+- Screenshots zeigen ausdrücklich simulierte Demolichter. Kein Test auf echter iPhone-/iPad-Hardware.
+- **Realer WiZ-Lesetest erfolgreich**: getPilot und getSystemConfig von 10.0.10.19. Gemeldet wurden eingeschaltet, Rot und 4 % Helligkeit; das Modell meldet keine native Weißtemperatur. Keine Lichtaktion an echten Geräten gesendet.
+- **Tapo nicht mit echten Kontozugangsdaten geprüft.** Lokale Einrichtung und ein anschließender Verbindungstest durch den Nutzer sind erforderlich. Hue ist laut Nutzer nur per Bluetooth angebunden; dafür ist in dieser Version kein Adapter implementiert.
+
+## Paketprüfung
+
+Archivintegrität, jeder enthaltene Dateiinhalt und ausführbare Startskripte werden vor Auslieferung geprüft. Das Archiv entsteht ausschließlich aus einer Positivliste. Keine .env, CA, Secret-Dateien, services.json, privaten Inventare, Energie-/Betriebsdaten, Logs, node_modules oder .venv-tapo enthalten.
+
+Eine frische entpackte Kopie wird separat im Demomodus gestartet und auf Version, Browsermodule, alle drei Lichtobjekte, bestätigte Demo-Aktionen und gesperrte private Dateien geprüft. Die Benutzerinstanz auf Port 3100 bleibt unverändert.
+
+---
+
+# Validierung v0.12.2 · 2026-10-20
+
+- Acht Live-/Platzierungsregressionen erfolgreich; `npm run check` prüft alle Browser-, Server- und Skriptmodule erfolgreich. Die vollständige unveränderte Funktionsbasis war in v0.12.1 mit 115 Tests geprüft; für diese Größenkorrektur wurde kein vollständiger erneuter Lauf behauptet.
+- Browser mit Demodaten: normale Datei-Galaxie bei 1920×1080 geprüft. Gemessene Schriftgröße 13,056 px, ausgewählt 14,208 px; wesentlich kleinere Namensfelder und normales Schriftgewicht. Keine JavaScript-/WebGL-Fehler in der Konsole.
+- Die Änderung betrifft Beschriftungsstile, Versionsanzeige und Dokumentation. Gemessene Platzierung, Katalog, Story-Infos, Kameraflug, Editor, Gerätefunktionen und Schutzregeln bleiben erhalten.
+- ZIP mit Quellvergleich, Archivintegrität, ausführbaren Startdateien und privaten Ausschlüssen geprüft. Keine .env, Zugangsdaten, CA oder Laufzeitdaten enthalten.
+
+---
+
+# Validierung v0.12.1 · 2026-10-20
+
+- **115/115 Tests bestanden**, JavaScript-Syntaxprüfung erfolgreich. Nach der abschließenden Platzierungskorrektur wurden die acht Live-Tests und das veränderte Browsermodul erneut erfolgreich geprüft.
+- Zusätzliche Regressionen für große gemessene Textrechtecke, Überlagerungen, Bildschirmränder und gleichbleibende Schriftgröße auf kleinen Viewports.
+- Browser mit ausschließlich Demodaten: normale Galaxie und aufgefächerter Documents-Ordner bedient. Namen bei 1920×1080 gemessen: 25,92 px normal, 30,72 px ausgewählt. Auf dem Handy 16/19 px. Alle Dateisterne bleiben im Grafikpuffer; große Namen werden bei Platzmangel priorisiert, ohne die Schrift zu verkleinern.
+- Platzierung hält Abstand zu anderen Namen und zentralen Atlasanzeigen; auf schmalen Bildschirmen sind auch die eingeblendeten Informationsspalten reserviert. Ein Stern bleibt direkt anklickbar und über die vollständige Dateiliste erreichbar, auch wenn sein Name gerade keinen freien Platz findet. Keine Änderung am Katalog oder an Geräterecht-/Editor-/Energiefunktionen.
+- Browserkonsole der geprüften Ansicht ohne JavaScript-/WebGL-Fehler. Screenshot zeigt simulierte Demo-Dateien.
+- Paketprüfung: Archivintegrität, alle enthaltenen Quellen, Dateimodi und Ausschluss von .env, CA, Secrets und Laufzeitdaten geprüft.
+
+---
+
+# Validierung v0.12 · 2026-10-20
+
+## Aktueller Prüflauf
+
+- `npm test`: **113/113 Tests bestanden**; `npm run check`: alle Browser-, Server- und Skriptmodule syntaktisch geprüft.
+- Flugtests prüfen Position und nicht verschwindende Geschwindigkeit über automatische Dateiwechsel bei 12/18 s, mehreren Displaybreiten und Zoomstufen. Verspätete UI-Frames bleiben im bestehenden Takt; manuelle Sprünge starten an der aktuellen Position.
+- Weitere Regressionen prüfen gemeinsame Flugzeit bei Dialogen/Pause, Auswahl vor dem Rendern, Beibehaltung des Zooms, Neuausrichtung einer pausierten Ansicht und kontinuierliche Phasengrenzen.
+- Browser mit ausschließlich simulierten Demodaten: vollständiger automatischer Wechsel zwischen zwei Dateien über 44 Messpunkte beobachtet. Abflug geht unmittelbar in den Anflug über, danach werden die Informationen der neuen Datei eingeblendet. Die Dateisuche hält den Flugfortschritt unverändert an.
+- Dateitext im Browser gemessen: 35,84 px Titel / 13,44 px Werte bei 1280 px Breite; 28/12 px im Handyformat. Responsives Layout bei 390×844, 320×740 und 844×390 geprüft; keine horizontale Seitenüberbreite. Größenwechsel bei Pause korrigiert und erneut geprüft. Kein Test auf echter iOS-Hardware.
+- Nebelshader mit Präzisions-Fallback im Browser kompiliert, feine Sternhalos und niedrigere Nebelhelligkeit in der Nahansicht.
+- Paket enthält alle bisherigen Funktionen. Gerätezugriff, Energie-/Sicherheitslogik und Editor-Schreibrechte wurden für dieses Darstellungsupdate nicht erweitert. Die vollständige Testsuite enthält ihre bisherigen Regressionen; keine Steueraktion an realer Hardware ausgeführt.
+
+## Paketprüfung
+
+Archivintegrität, vollständiger Quellvergleich, geschützte Ausschlüsse und ausführbare .command-Dateien werden vor Auslieferung geprüft. Keine .env, CA, Secrets, privaten Dateien oder Betriebsdaten im ZIP. Ein frischer entpackter Demo-Start prüft Version, Einstieg und Grafikmodule.
+
+---
+
+## Vorheriger Prüfstand v0.11
+
+# Validierung v0.11 · 2026-10-20
+
+## Automatische Prüfung
+
+- Vollständiger Lauf mit `npm test`: **107 Tests bestanden**. Bestehende Integrations-, Sicherheits-, Energie-, Navigation-, Katalog- und Kameratests enthalten. Nach der letzten Schreibrechte-/Audit-Härtung wurden die 21 Editor-Tests erneut erfolgreich ausgeführt.
+- `npm run check`: alle Browser-, Server- und Skriptmodule syntaktisch geprüft; zuletzt geänderte Module zusätzlich einzeln geprüft.
+- 25 neue Tests für Editor und Ordneräste: unabhängige Freigabe, sichere relative Pfade, UTF-8/BOM/CRLF, Dateigrößen, Konflikte, konkurrierende Clients, Moduserhaltung und Schreibschutz, private begrenzte Sicherungen, No-op-Speichern, Binär-/Schlüssel-/Symlink-/Hardlink-Sperren, ausgetauschte Wurzel, getrennte App-/Editorordner, neue Dateien/Ordner, lesender Modus, Atlas-Zuordnung, Demo-Isolation, HTTP-Origin/CSRF/Schemaprüfung, Erhalt neuerer Entwürfe während einer Speicherung, Syntax-Escaping und Sicherungsexport ohne Überschreiben.
+- Ordneräste behalten alle Nachfahren und echte Elternbeziehungen. Übergänge sind bei schnellen Folgewechseln kontinuierlich; reduzierte Bewegung zeigt sofort den Zielzustand. 12.000 Dateien und ihre Verbindungen im zusätzlichen Geometrietest. Bestehender 250.000-Sterne-Test weiterhin bestanden.
+
+## Browserprüfung mit Demo- und temporären Testdateien
+
+- Dateibaum, mehrere Tabs, Datei-Schnellsuche, neue Dateien und Ordner, Speichern über Schaltfläche und ⌘S, Suchen/Ersetzen und native Rückgängig-Funktion bedient.
+- Datei außerhalb des Editors verändert: Speichern wird mit Konflikthinweis abgewiesen, der Browserentwurf bleibt vollständig erhalten. Neu laden verlangt Bestätigung zum Verwerfen.
+- 320×740, 390×844, 768×1024 und 1440×900 geprüft. Keine horizontale Seitenüberbreite in den gemessenen schmalen Ansichten; Editor kann lange Codezeilen innerhalb seines Textfeldes horizontal scrollen. Mobile Seitenleiste öffnet/schließt und verschwindet nach Dateiauswahl. Diese Browser-Viewport-Prüfung ersetzt keinen Test auf echter iPad-/iPhone-Hardware oder einer iOS-Tastatur.
+- Normale Atlasansicht: Documents auffächern, src als Projektast öffnen, components direkt über sein Ordnerlabel betreten; alle 31 bzw. 10 erfassten Dateisterne bleiben im gewählten Ast, Übergang „unfolding“ und anschließend „settled“. Linien führen zu Elternordnern. Kleinere Kurvensegmente sind keine zusätzlichen Dateien.
+- Ordnerlink im Atlas öffnet den tatsächlich zugeordneten freigegebenen lokalen Ordner im separaten Editor-Tab. Simulierte Atlasnamen werden nicht als echte Dateien ausgegeben.
+- Browserkonsole bei Editor und Ordneransicht ohne JavaScript-/WebGL-Fehler. Screenshots zeigen ausschließlich Demo-/temporäre Testdateien.
+
+## Paketprüfung
+
+Das ZIP wird aus einer Positivliste gebaut. 78 Dateien; keine .env, Zugangsdaten, Zertifikate, services.json, node_modules, Logs, Editorentwürfe, Sicherungen oder Energie-/Betriebsdaten. ZIP-Integrität und jeder Dateiinhalt werden mit der Quelle verglichen; .command-Startdateien haben im Archiv Ausführungsrechte.
+
+Eine frische ZIP-Kopie separat entpackt und im entpackten Projektordner auf Port 3110 gestartet: Bootstrap v0.11.0, zwölf Frontend-Routen samt CSP, private Dateisperren, Editorinfo, vollständiger Demo-Katalog, große UTF-8-Speicherung über dem alten 8-KiB-Bodylimit, externe Versionskonflikte, Wiederherstellen des Ausgangsinhalts, neue Datei und verweigertes Überschreiben geprüft. Die öffentliche Benutzerinstanz auf Port 3100 wurde nicht verändert.
+
+## Grenzen
+
+Kein Zugriff auf echte Zugangsdaten, das persönliche Home-Inventar oder Server-Power-Aktionen während dieser Entwicklung. Die bereits bestehende Hardwareanbindung wurde mit den vorhandenen Tests und Simulatoren geprüft; ein Test gegen die privaten iDRAC-/Proxmox-Systeme war hier nicht Teil der Validierung. Kein Schreibtest auf echten VM-/Netzwerkfreigaben. Rechte unter macOS und eigene Ordnerfreigabe beschreibt EDITOR.md.

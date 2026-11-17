@@ -25,8 +25,8 @@ test('missing readings, long gaps and restarted processes are not extrapolated o
  try{
   f.record(100);f.advance(60);f.record(100);f.advance(60);f.record(null);f.advance(60);f.record(100);f.advance(600);f.record(100);
   near(f.store.report().summary.seconds,60);f.store.close();restored=new EnergyStore({directory:f.directory,now:f.now,poll:60});
-  near(restored.report().summary.seconds,60);f.advance(30);restored.record({at:f.now(),watts:100,guests:1});near(restored.report().summary.seconds,60);
-  f.advance(30);restored.record({at:f.now(),watts:100,guests:1});near(restored.report().summary.seconds,90);
+  near(restored.report().summary.seconds,60);f.advance(30);restored.record({at:f.now(),watts:100,guests:1,power:'on'});near(restored.report().summary.seconds,60);
+  f.advance(30);restored.record({at:f.now(),watts:100,guests:1,power:'on'});near(restored.report().summary.seconds,90);
  }finally{restored?.close();f.cleanup();}
 });
 test('tariff changes split the crossing interval and do not rewrite historical prices',()=>{

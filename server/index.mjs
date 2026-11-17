@@ -12,8 +12,8 @@ try {
   const server=createApp(config,demo?demoProviders():realProviders(config));
   server.on('error',err=>{console.error(err.code==='EADDRINUSE'?'Port belegt. PORT ändern oder andere Instanz stoppen.':'Server konnte nicht gestartet werden. Bind-Adresse und Rechte prüfen.');process.exitCode=1;});
   server.listen(config.port,"0.0.0.0",()=>{
-    console.log(`iDrac_management v0.6 • ${demo?'DEMO — keine Hardware':'LAN/VPN'}\nhttp://${config.bind==='0.0.0.0'?'localhost':config.bind}:${config.port}`);
+    console.log(`iDrac_management v0.20.0 • ${demo?'DEMO — keine Hardware':'LAN/VPN'}\nhttp://${config.bind==='0.0.0.0'?'localhost':config.bind}:${config.port}`);
     if(config.bind==='0.0.0.0')console.log('LAN aktiviert. Firewall, ALLOWED_HOSTS und ALLOWED_CIDRS beachten.');
   });
-  for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),3000).unref();});
+  let stopping=false;for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{if(stopping)return;stopping=true;server.close(async()=>{await server.finalize();process.exit(0);});setTimeout(()=>process.exit(0),25000).unref();});
 } catch(err){console.error(`Start abgebrochen: ${err.message}`);process.exitCode=1;}

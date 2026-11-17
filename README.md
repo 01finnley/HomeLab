@@ -1,6 +1,167 @@
-# iDrac_management v0.6 · Home & Glass
+# iDrac_management v0.20 · Ereignisvideo und 48-Stunden-Journal
+
+**Devices → Anwesenheitsjournal** zeichnet die Anwesenheitsphase als MP4 mit beiden Kameraperspektiven auf, optional mit dem ausdrücklich gewählten Logitech-Mikrofon. Spulen, automatische Clip-Fortsetzung, Perspektivvergrößerung, Vollbild, Ereignislöschung und eine neue Handyansicht sind enthalten. Alle bisherigen App-Funktionen bleiben verfügbar.
+
+**[Einrichtung, Ton, Speicherung und Grenzen: RECORDING.md](RECORDING.md)**. Auf dem Mac mini alte `.env`, `certs/`, `data/` und gegebenenfalls `services.json` übernehmen. Zusätzlich zu den bisherigen Einrichtungsbefehlen unbedingt **`npm run presence:record:setup`** ausführen, dann `npm start`. Native Helfer/Umgebungen nicht vom MacBook kopieren. Für Ton separat `presence:record:list` / `presence:record:authorize` verwenden und die Logitech-Audio-UID lokal konfigurieren. Ton bleibt standardmäßig aus.
+
+**Neue feste Aufbewahrung: 48 Stunden**, auch für alte Fotoeinträge. Bereinigung bei laufendem Backend etwa alle zehn Sekunden und beim Start. Zusätzlich Standardbudget 10 GiB / 500 Ereignisse; bei Erreichen werden ältere Daten früher entfernt. Alter `PRESENCE_LOG_RETENTION_DAYS`-Wert verlängert dies nicht. Video umfasst die Bestätigungs-Nachlaufzeit; Aufenthaltsdauer bleibt geschätzt. Lokale Daten unter `data/presence/`; Zugriff weiterhin nur über die erlaubte LAN-/VPN-App.
+
+---
+
+# iDrac_management v0.19 · Anwesenheitsjournal
+
+**Devices → Anwesenheitsjournal** protokolliert bestätigte Anwesenheitsphasen mit Datum, Beginn, Ende, geschätzter Aufenthaltsdauer und je einer Momentaufnahme aus Tablet- und Logitech-Perspektive. Datumsfilter, laufender Status, fehlende Perspektiven und Unterbrechungen sind sichtbar. Alle bisherigen Funktionen bleiben enthalten.
+
+**[Bedienung, Speicher und Grenzen: PRESENCE_LOG.md](PRESENCE_LOG.md)**. Bei vorhandener `PRESENCE_ENABLED=true` beginnt die lokale Aufzeichnung nach dem Update automatisch; mit `PRESENCE_LOG_ENABLED=false` abschaltbar. Standardmäßig 30 Tage, höchstens 500 Einträge / 256 MiB Bilder. Daten liegen unter `data/presence/` auf dem Mac mini. Keine Namen, keine individuelle Personenverfolgung und keine Ton-/Videoaufnahmen. Jeder erlaubte App-Client im LAN/VPN kann auch das Journal sehen.
+
+**Update auf dem Mac mini:** alte Instanz beenden, neue ZIP in neuen Ordner entpacken, `.env`, `certs/`, **`data/`** und gegebenenfalls `services.json` übernehmen. Dort `npm run devices:setup`, `npm run presence:setup`, `npm run presence:usb:setup` und bei Mikrofon-Nutzung `npm run presence:audio:setup`, dann `npm start`. MacBook-Umgebungen nicht kopieren. Bestehende UIDs, Zugangsdaten und URLs bleiben gültig. Browser vollständig neu laden. [Alle Update-Hinweise](UPGRADE.md).
+
+---
+
+# iDrac_management v0.18 · Kameras und Live-Rückblick
+
+Devices enthält **Lichter / Kameras**: Tablet und Logitech mit eigenem Livefenster, rollendem 30-Sekunden-Rückblick, Zeitregler, Pause und Vollbild. Schwebende Glas-Vorschauen im Zimmer sind mit den modellierten Kamerapositionen verbunden; per „Kameras ▣“ ausblendbar. Auf Handys stehen die vollständigen Fenster über die Geräteauswahl bereit.
+
+**[Einrichtung, Bedienung und Grenzen: CAMERA_VIEW.md](CAMERA_VIEW.md)**. Auf dem Mac mini alte `.env`, `certs/`, `data/` und gegebenenfalls `services.json` übernehmen. Im neuen Ordner `npm run devices:setup`, `npm run presence:setup`, `npm run presence:usb:setup` und bei bisheriger Mikrofon-Nutzung `npm run presence:audio:setup`, dann `npm start`. Bestehende UIDs und Zugangsdaten behalten. Bei erneut erforderlicher Freigabe die vorhandenen `presence:usb:authorize` / `presence:audio:authorize` verwenden.
+
+Bei aktivierter Personenerkennung ist die Ansicht standardmäßig verfügbar; `CAMERA_VIEW_ENABLED=false` kann sie separat abschalten. Standard 5 Bilder/s und 64 MiB Puffer pro Kamera, keine Tonspur; dauerhafte Anwesenheitsbilder werden seit v0.19 separat im Journal gespeichert. Der Rückblick baut sich nach dem Start erst auf. Gemeinsame Quellen für Vorschau und Erkennung, weiterhin LAN/VPN, kein zusätzlicher Login oder Internet-Port. Alle bisherigen Funktionen bleiben enthalten.
+
+---
+
+# iDrac_management v0.17 · Dein gemessener Raum
+
+Zimmer neu aufgebaut anhand deiner sieben Fotos und Maße: **3,60 × 3,20 m**, Bett **2 × 1 m**, Kniestock **1,10 m**. Bettkästen, breiter Schrank mit Tablet, Arbeitsplatz, Wandablage/Spiegel, Leinwand und Heizkörper sind neu proportioniert. Gesamthöhe und weitere Möbelmaße bleiben geschätzt. Das Raumkino unter `/room` und alle bisherigen Funktionen bleiben enthalten. [Raumdetails](ROOM.md).
+
+Personenerkennung: Oberkörper plus zusätzliche lokale Körperposen-Prüfung; bei dunklen Bildern moderater zweiter Analyseversuch. Das optionale Anwesenheitsjournal speichert seit v0.19 Momentaufnahmen; siehe PRESENCE_LOG.md. Optional unterstützt ein **Mikrofon am Mac mini** kurze Erkennungslücken durch reine Pegelwerte; Geräusche allein schalten kein Licht ein. [Mikrofon einrichten](AUDIO.md).
+
+**Auf dem Mac mini:** alte `.env`, `certs/`, `data/` und gegebenenfalls `services.json` übernehmen. `npm run devices:setup`, **erneut `npm run presence:setup`**, dann `npm start`. Kein neuer Pflichtwert; Audio bleibt standardmäßig aus. Bei zuvor expliziten Kamerakoordinaten die drei neuen Werte aus [UPGRADE.md](UPGRADE.md) übernehmen. WallPanel-Adresse bleibt beispielsweise `http://10.0.10.7:3100/room`.
+
+Für optionales Audio dort `npm run presence:audio:setup`, `npm run presence:audio:authorize`, `npm run presence:audio:check`; erst danach in `.env` aktivieren. Der Eingang muss auf dem Mac mini unter „Ton → Eingabe“ erscheinen. Die MacBook-Testumgebung wird nicht auf den Mac mini kopiert.
+
+**Zweite Kamera:** Logitech per USB am Mac mini wird zusätzlich unterstützt. Auf dem Mac mini `npm run presence:usb:setup`, `npm run presence:usb:list`, `npm run presence:usb:authorize`; die genaue UID lokal setzen und `npm run presence:usb:check` ausführen. Danach optional `PRESENCE_USB_ENABLED=true`. Eine positive Sichtung reicht, Abwesenheit braucht beide gültigen Bilder. Blickrichtung quer in die Raummitte ist grob voreingestellt. **[Vollständige Einrichtung](CAMERA_USB.md)**.
+
+---
+
+# iDrac_management v0.16 · Raumkino
+
+Neue automatische Zimmeransicht unter **`/room`**: langsame durchgehende Kamerafahrt, große Uhrzeit, Anwesenheitsstatus und frei schwebende Gerätenamen. Die Bedienung verschwindet nach kurzer Zeit; ein geschätzter Personen-Nebel ist optional. **[Einrichtung für WallPanel / Mac mini](ROOM_DISPLAY.md)**.
+
+Die Kamera peilt jetzt ein frisches Bild pro Sekunde an. Keine Bilder werden gespeichert. Die grobe Position aus dem Kamerabild ersetzt keinen 3D-Scan oder eine vermessene Raumortung. Bestehende Funktionen und die Lichtautomatik bleiben erhalten.
+
+ZIP auf den Mac mini kopieren, alte `.env`, `certs/` und `data/` übernehmen. Im neuen Ordner `npm run devices:setup` und **erneut `npm run presence:setup`** ausführen, dann `npm start`. Für WallPanel beispielsweise `http://10.0.10.7:3100/room` als Startadresse verwenden, wenn dies weiterhin die Mac-mini-IP ist. Keine neuen Pflichtvariablen; die bisherige Kamera-Freigabe bleibt gültig.
+
+---
+
+# iDrac_management v0.15 · Raum & Präsenz
+
+**Update auf deinem Mac mini:** ZIP dort entpacken, bisherige `.env`, `certs/` und `data/` übernehmen. Tapo im neuen Ordner mit `npm run devices:setup` einrichten. `npm start` startet die App wie bisher. Die neue Kameraerkennung ist optional; alte Konfigurationen bleiben gültig.
+
+Das Zimmer wurde nach deinen neuen Fotos korrigiert: längerer Grundriss, quer gedrehtes Bett, niedrigeres Regal/Spiegel und bessere Einsicht. [Raumansicht](ROOM.md).
+
+Neu: lokale Apple-Vision-Personenerkennung im Backend mit WiZ-/Tapo-Automatik. Zwei Personensignale schalten ein; zehn Sekunden gültige Abwesenheit dimmen, anschließend wird ausgeschaltet. Manuelle Bedienung pausiert die Automatik. Kameraausfall schaltet kein Licht aus. **Einmal auf dem Mac mini `npm run presence:setup` ausführen**, danach [CAMERA.md](CAMERA.md) für Beobachtung und Freigabe befolgen. Der Tablet-Stream und die lokale Bildauswertung wurden abschließend erfolgreich vom MacBook geprüft; positive Anwesenheit und echtes Lichtschalten danach auf dem Mac mini testen.
+
+Alle bisherigen Funktionen bleiben enthalten. Die ZIP enthält keine Zugangsdaten, CA-Dateien, Fotos, virtuelle Python-Umgebung oder kompilierten Erkennungshelfer. Das MacBook ist Entwicklungsgerät; Einrichtung, Hintergrundbetrieb und Gerätezustände gehören auf den Mac mini. Das vorhandene LaunchAgent-Beispiel muss auf dessen neuen Projektpfad zeigen.
+
+---
+
+# Vorhandene Funktionen
 
 Vollständige lokale Web-App für Dell PowerEdge R720 / iDRAC7 und Proxmox VE auf deinem Mac mini M1. Node.js >=22, keine npm-Laufzeitabhängigkeiten, keine Cloud. Bestehende `.env`, CA-Datei, Secrets und Service-Links bleiben kompatibel.
+
+## Neu in v0.14: Dein Zimmer im Observatorium
+
+**Devices → Zimmer** zeigt ein drehbares 3D-Modell nach deinen Fotos: Dachschräge, Bett, Fenster/Heizkörper, Arbeitsplatz mit zwei Monitoren, Regal, Leinwand/Lowboard und Wolkendecke. WiZ verläuft an den Fußleisten, Tapo hängt mittig; bestätigte Lichtfarben färben die Darstellung. Draufsicht, Decken-Schalter, vergrößerter Raumfokus und der bisherige Kosmos bleiben verfügbar. Proportionen sind geschätzt; Originalfotos sind nicht enthalten. Details: **[ROOM.md](ROOM.md)**.
+
+Die bestehende .env bleibt kompatibel. Alle Steuerungen, die WiZ-/Tapo-Korrekturen aus v0.13.1 und die vier Hauptkategorien bleiben erhalten. Die Kamera-Frage ist in **[CAMERA.md](CAMERA.md)** dokumentiert; die lokale Personenerkennung ist seit v0.15 enthalten.
+
+## Korrektur v0.13.1: WiZ und Tapo
+
+WiZ-Farbe/Helligkeit verwenden jetzt gültige RGB-Parameter. Tapo L530 unterstützt das von deiner Lampe gemeldete TPAP-Protokoll mit einem neuen Helfer; Farbe, Helligkeit und Weißtemperatur wurden an den echten Geräten bestätigt. Deine `.env` bleibt kompatibel. **Im aktualisierten Projekt einmal `npm run devices:setup` ausführen**, danach den Server neu starten und den Browser vollständig neu laden. Reine Helligkeitsänderungen behalten den bisherigen Farb-/Weißmodus.
+
+## Neu in v0.13: Devices
+
+**Kosmos → Devices** oder `/live?chapter=devices&presentation=observatory`: eigene abstrakte räumliche Lichtinstallation. WiZ als tiefer Lichtorbit, Hue als schwebende Wolkenschicht, Tapo als zentraler Lichtkern. Gemeldete Farben und Helligkeit färben die Objekte; unbekannte/ausgeschaltete Lichter bleiben neutral. Kein Raumgrundriss.
+
+- WiZ unter 10.0.10.19: lokale Statusabfrage, Ein/Aus, Farbe und Helligkeit.
+- Tapo L530 unter 10.0.10.39: lokale KLAP-/TPAP-Anbindung mit optionalem Python-Helfer und deinen serverseitigen Tapo-Zugangsdaten; zusätzlich Weißtemperatur.
+- Hue: nach deiner Angabe nur Bluetooth. Sichtbar mit unbekanntem Status, keine vorgetäuschte Farbe oder Steuerbarkeit.
+- Bedienfeld mit Farbauswahl, Farbpunkten, Reglern, Bestätigung des gemeldeten Zustands, lesendem Modus und Fehler-/Ladezuständen. Vier Hauptkategorien und alle bisherigen Funktionen erhalten.
+
+**Einrichtung: [DEVICES.md](DEVICES.md)**. Für Lichtaktionen `DEVICES_ACTIONS_ENABLED=true` ergänzen. Nur für Tapo `npm run devices:setup` und die lokalen Anmeldedaten erforderlich. Die übrige App bleibt ohne neue Laufzeitabhängigkeiten startbar.
+
+## Korrektur in v0.12.2
+
+Dezente Beschriftungen direkt an den Sternen: **11–14 px**, ausgewählte Namen **12–15 px**. Bei Full HD ungefähr **13/14 px**; auf dem Handy **11/12 px**. Die kräftigen, großen Namen aus v0.12.1 wurden durch normale Schriftstärke, schmale Abstände und einen zurückhaltenden Hintergrund ersetzt. Die Beschriftungen sind etwas größer und kontrastreicher als die ursprünglichen 8 px.
+
+Die Platzierung berücksichtigt weiterhin echte Textmaße und vermeidet Überlagerungen. Alle bisherigen Funktionen und die schwebenden Story-Infos bleiben erhalten. Keine neue Einstellung nötig.
+
+## Neu in v0.12
+
+- Größere schwebende Dateinamen und Metadaten: auf einem 1280-Pixel-Monitor etwa 36 px Titel und 13 px Werte, auf dem Handy 28/12 px. Hellerer Text, klarerer Kontrast, mehr Platz für Pfade und ein Layout für Hoch-/Querformat.
+- Durchgehender Flug zur nächsten Datei: Abflug und Anflug teilen sich eine einzige Kurve durch die Sternwolke. Am Wechselpunkt bleibt die Bewegung erhalten. Die ruhige Lesephase beträgt weiterhin einen großen Teil der 18 bzw. 12 Sekunden.
+- Kamera und Dateitour teilen denselben Takt. Interaktionen und Tab-Rückkehr erzeugen keine zusätzliche Wartezeit; die Dateisuche hält den Flug an seiner aktuellen Position an. Größenwechsel funktionieren auch bei pausierter Fahrt.
+- Feinere Sternhalos, zurückgenommener Nebel in Nahansichten, präzisere Nebelberechnung auf unterstützter Grafik. Automatische Qualität nutzt bei WebGL, mindestens 700 px Breite und höchstens 50.000 Dateien bis zu 60 Bilder/s. Größere Bestände bleiben bei 30; Sparmodus bleibt erhalten. Das sind Zielraten, keine Leistungsgarantie.
+
+Alle bisherigen Funktionen einschließlich Editor, Ordnerästen, Energiejournal und Gerätesteuerung sind enthalten. Keine neue .env-Einstellung nötig. Einrichtung wie bisher; Update: **[UPGRADE.md](UPGRADE.md)**.
+
+## Neu: dein eigener Editor
+
+**/editor** ist die zusätzliche dunkle Ansicht für einen freigegebenen Projektordner: Dateibaum, zwölf Tabs, Grundsyntaxfärbung, Zeilennummern, Datei-Schnellsuche, Suchen/Ersetzen, neue Dateien/Ordner und Speichern mit ⌘S. Konfliktschutz und private vorherige Versionen schützen vor versehentlichem Überschreiben. Ein Einstieg liegt auf Home und im Datei-Atlas. Nur explizit freigegebene lokale UTF-8-Dateien lassen sich bearbeiten. Ohne EDITOR_ROOT bleibt der Editor deaktiviert; die bestehende .env bleibt kompatibel. **Einrichtung und macOS-Rechte: [EDITOR.md](EDITOR.md).**
+
+**Normale Ordneransicht:** Ein angeklickter Ordner fächert seine Dateien und Unterordner als zusammenhängenden Ast auf. Weiche Übergänge und Linien zeigen die tatsächliche Verzeichniszuordnung. Alle erfassten Dateien des Asts bleiben sichtbar; bei großen Mengen werden nur die Kurven vereinfacht. Die automatische Datei-Galaxie mit Sternwolkenflug bleibt bestehen.
+
+## OBSERVER · dein Live-Raum
+
+**Seit v0.10:** Alle erfassten Dateien liegen gleichzeitig als einzelne Dateisterne in **einer gemeinsamen Galaxie**. Keine sichtbaren Dateiseiten mehr: direkt anklicken, zoomen oder die vollständige Liste durchsuchen und durchgehend scrollen. Neue Spiralstruktur mit hellem Sternenkern, Staubbändern, feinen Lichtpunkten und stabilen Sternpositionen. Im **Galaxie-Modus ✦** fliegt die Kamera automatisch auf einen Dateistern zu, hält die schwebenden Angaben in einer Nahansicht und gleitet durch die Sternwolke zur nächsten Datei. Alle bisherigen Management-, Energie- und Observer-Funktionen bleiben enthalten. Einrichtung: [OBSERVER.md](OBSERVER.md).
+
+Neu ist die eigene Monitor-Subpage **`/live`**. Öffne in der App das Home-Menü → **Dein Server. Ein ganzes Universum.** oder Server → Monitor → **Auf deinem zweiten Monitor.** Der Raum öffnet sich in einem eigenen Tab. Direkte Adresse bei Standard-Port: `http://127.0.0.1:3100/live`.
+
+1. Den Node-Server wie bisher starten und die Live-Seite im Browser öffnen.
+2. Das Browserfenster auf den zweiten Monitor deines Mac mini ziehen.
+3. **⛶ Vollbild** wählen. Bei Bedarf in den Raumeinstellungen **Bildschirm wach halten → Aktivieren** einschalten. Dafür braucht der Browser Unterstützung und HTTPS oder localhost; über die lokale Adresse auf dem Mac funktioniert die sichere Kontext-Ausnahme. Ohne Unterstützung bleiben die normalen Energie-/Displayeinstellungen des Mac zuständig.
+4. **✦ / Taste G** startet die reine Datei-Galaxie. Unten lassen sich Dateien wechseln und die Fahrt pausieren und über ⌕ jede Datei suchen; die Leiste verschwindet bei Inaktivität. **G**, **Esc** oder **Zurück** beendet diesen Modus. Direktstart: `/live?presentation=story`. Eine vorhandene Dateiquelle wird verwendet; sonst erscheint ein Einrichtungszustand.
+5. **AUTO EXPEDITION** laufen lassen: vier Kapitel mit wechselnden Perspektiven, Netzwerk-Analyse und optionalem Datei-Atlas. Kapitelwechsel alle 36 oder 55 Sekunden; innerhalb jedes Kapitels fährt die Kamera neue Objekte an.
+
+`npm run live` oder `scripts/live.command` öffnet die lokale Live-Adresse im Standardbrowser des Mac und berücksichtigt den PORT aus deiner .env. Der Backendserver muss bereits laufen. Es wird keine zweite Serverinstanz gestartet und kein Systemdienst eingerichtet.
+
+### Zwei Szenen, drei Lichtstimmungen
+
+- **Galaxie:** prozedurale Spiralnebel, Sternfelder, leuchtende Kerne, Verbindungslinien und fließende Impulse. Die Kamera fährt näher an einzelne Ressourcen heran.
+- **Neural:** räumliche Knoten, verzweigte Filamente und wandernde Lichtimpulse.
+- **Aurora**, **Nebula** und **Monochrom** ändern die Lichtstimmung. Die normale Management-App behält ihren schwarz-weißen Glass-Stil.
+- **HUD** blendet die Messanzeigen für eine reine Kinoansicht aus. Bewegung lässt sich separat pausieren; die Messabfragen laufen dabei weiter. Mausziehen dreht den Raum, das Mausrad zoomt. Über **Ressource wählen** fokussierst du gezielt einen Gast oder Node.
+
+Die wesentlichen Knoten stehen für R720, sichtbare Proxmox-Nodes und Gäste. Verbindungen zeigen die logische Zuordnung. Die Szene ist bewusst eine künstlerische Darstellung. Sie misst keinen einzelnen Netzwerkimpuls und analysiert kein neuronales Netz. Netzwerkzahlen stammen dagegen aus den separat benannten echten Messquellen. Lichtimpulse, Nebel und Flugbewegungen sind visuelle Effekte.
+
+### Echte Daten und ehrliche Zustände
+
+CPU wird nach logischen Kernen der aktiven Proxmox-Nodes gewichtet, RAM aus deren Ressourcen berechnet. Leistung und Temperatur kommen aus dem bestätigten iDRAC-Messfenster; Tagesverbrauch und Kosten aus dem vorhandenen Energiejournal. Das Signal-Journal zeigt beobachtete Statuswechsel und gelegentlich eine tatsächlich empfangene Momentaufnahme. Es erzeugt keine erfundenen Terminalmeldungen. Im Demo-Modus ist die Datenquelle ausdrücklich als simuliert gekennzeichnet.
+
+**Server aus:** Ambientansicht läuft weiter, Leistung bleibt leer und die Energiezählung pausiert. Die Energie-Korrektur aus v0.6.2 ist vollständig enthalten. **Unbekannt/veraltet:** Werte werden nicht als aktuell ausgegeben; der Raum bleibt als Ambientansicht offen. Fehlgeschlagene Abfragen werden mit wachsendem Abstand wiederholt. Ein einzelner Integrationsausfall lässt die verfügbaren Werte der anderen Integration sichtbar.
+
+Der Raum ist lesend und führt keine Server- oder Gastaktionen aus. Alle bisherigen Aktionen bleiben in der normalen App mit ihren Bestätigungen erreichbar. Die Hauptnavigation behält genau vier Kategorien.
+
+### Für längeren Betrieb
+
+WebGL rendert die räumliche Szene ohne externe Bibliotheken, Fonts, Videos oder CDN. Ohne funktionierende Grafikbeschleunigung wird automatisch eine einfachere Canvas-Ansicht verwendet. **Ausgewogen** begrenzt die Darstellung auf ungefähr 30 Bilder/s und passt Partikelzahl sowie Auflösung an; **Sparsam** reduziert weiter. **Detailreich** nutzt mehr Grafikleistung und versucht bis zu 60 Bilder/s. Die tatsächlich erreichte Bildrate hängt von Browser, Auflösung und Gerät ab.
+
+In einem unsichtbaren Tab stoppen Grafik und lokale Abfragen; beim Zurückkehren werden aktuelle Daten angefragt. Die unabhängige Energieaufzeichnung des Node-Servers läuft weiter. Wiederholte Datenupdates verwenden dieselben Grafikpuffer, das Journal ist begrenzt und es gibt je Datenquelle nur eine laufende Abfrage. Die Statusabfrage nutzt den bestehenden Backend-Cache; der Raum startet keine zusätzlichen unabhängigen IPMI-Sammler.
+
+Eine reduzierte Bewegungspräferenz startet den Raum ohne Kamerabewegung; über die Wiedergabetaste kannst du sie bewusst aktivieren. Das Wachhalten wird beim Verlassen des Tabs freigegeben und nach Rückkehr bei aktivierter Option neu angefordert. Browser oder Betriebssystem können es trotzdem beenden.
+
+| Taste | Funktion |
+| --- | --- |
+| Leertaste | Bewegung pausieren / fortsetzen |
+| A | Automatische Kamerafahrt |
+| H | Messanzeigen ein-/ausblenden |
+| F | Vollbild ein-/ausschalten |
+| G | Galaxie-Modus mit schwebenden Datei-Angaben starten / beenden |
+| ← / → | Vorherige / nächste Ressource |
+| Esc | Dialog bzw. Galaxie-Modus schließen; Browser-Vollbild kann Esc zuerst abfangen |
+
+Darstellungseinstellungen werden unter einer eigenen Browser-Einstellung gespeichert. Ein Link kann z. B. `?scene=neural&palette=mono&quality=eco&tour=1` enthalten. Ungültige Optionen werden ignoriert. Neue Look-Einstellungen verändern keine vorhandenen Browser-Favoriten, Notizen, Zugangsdaten oder Energieaufzeichnungen.
+
+Im Raum werden maximal zehn Proxmox-Nodes und 48 Gäste mit eigenen Fokuspositionen dargestellt; die verfügbare Gesamtzahl wird separat angezeigt. Weitere Ressourcen bleiben in der normalen App erreichbar. Das ist eine Darstellungsgrenze für flüssige Animation, keine Beschränkung deiner Proxmox-Installation.
 
 ## Start und Update
 
@@ -26,7 +187,7 @@ Die untere Leiste enthält auf Mac, iPad und Handy genau vier unveränderliche K
 
 Ein Klick wechselt sofort in die Kategorie. Nur dort erscheinen bei Bedarf lokale Platzhalter oder eine verständliche Fehlermeldung mit Wiederholung. Bereits geladene Statusdaten werden geteilt und während einer Aktualisierung weiter angezeigt; doppelte Anfragen werden zusammengeführt. Die Leiste enthält keine Ladeanimation und es gibt keinen erneuten Vollbild-Ladescreen beim Wechseln. Direkte Gastlinks und Browser-Zurück/Vorwärts bleiben verfügbar. Verlässt du einen Gastlink vor Ende seiner Abfrage, öffnet die verspätete Antwort kein unerwünschtes Detailfenster.
 
-Die vier separaten Glaskacheln sind an die Referenz angelehnt: 12 Pixel Abstand, kleinere Kachelradien und eine weich gerundete Außenfläche. Die bisherige Leistenhöhe von 76 Pixeln bleibt erhalten; der Geräte-Sicherheitsabstand wird zusätzlich berücksichtigt. Alle Funktionen bleiben über die neue Ordnung oder die Schnellsuche erreichbar.
+Die vier separaten Glaskacheln sind an die Referenz angelehnt: 12 Pixel Abstand, kleinere Kachelradien und eine weich gerundete Außenfläche. Die bisherige Leistenhöhe von 76 Pixeln bleibt erhalten; unten liegen nur 4 Pixel Abstand zum sichtbaren Bildschirmrand. Auf Geräten mit Home-Indikator wird stattdessen dessen größerer Sicherheitsabstand verwendet, ohne zusätzliche 12–14 Pixel darüber. Alle Funktionen bleiben über die neue Ordnung oder die Schnellsuche erreichbar.
 
 ## Energie: automatisch aufzeichnen und berechnen
 
@@ -47,6 +208,18 @@ Enthalten sind:
 Der **Node-Server auf dem Mac muss laufen**. Dann werden Geräte standardmäßig alle 30 Sekunden abgefragt, auch wenn kein Browser geöffnet ist. Zusätzliche Browserabfragen teilen sich den vorhandenen Status-Cache. Es werden keine parallelen Statuszyklen gestartet. Die Pause-Schaltfläche pausiert nur die Oberfläche und sperrt deren Steuerung; sie stoppt den Hintergrundsammler nicht.
 
 Ein ausgeschalteter oder schlafender Mac, ein beendeter Node-Prozess oder ein nicht erreichbarer iDRAC unterbrechen die Messung. Der optionale LaunchAgent unter `scripts/` kann den Server nach der Benutzeranmeldung starten; Einrichtung siehe Betriebshinweise weiter unten. Die App installiert keinen Systemdienst selbst.
+
+### Frischer Power-Status vor jeder Berechnung
+
+Der Hintergrundsammler umgeht in jedem Energieintervall den Status-Cache der Oberfläche. Der echte IPMI-Adapter prüft `chassis power status` unmittelbar vor und nach der Sensorabfrage. Nur zwei bestätigte „on“-Antworten geben diesen Leistungswert für die Verbrauchsberechnung frei. Ein ausgeschalteter oder unbekannter Zustand, eine fehlgeschlagene Nachprüfung oder ein Einschalten während der Sensorabfrage geben keinen gültigen Verbrauchsmesspunkt. Auch wenn iDRAC in diesem Zustand weiterhin einen alten positiven Wattwert liefert, steigen kWh und Kosten nicht weiter.
+
+Das Energiejournal prüft den Power-Status zusätzlich selbst. Zwischen zwei Punkten wird nur gerechnet, wenn beide gültige Wattwerte und bestätigten Status „on“ haben. Beim Ausschalten, unbekanntem Status und beim Wiederanlauf wird das Grenzintervall ausgelassen. Es gibt keine Hochrechnung über diese Zeit; erst zwei neue gültige Betriebsmessungen ergeben wieder Verbrauch. Damit kann der letzte Teil eines Abschaltintervalls fehlen, statt ausgeschaltete Zeit zu zählen.
+
+Die Website zeigt **Server aus · Zählung pausiert** und den Power-Status im Messprotokoll. Die regelmäßigen Statusprüfungen laufen auf dem Mac weiter, um das Einschalten zu erkennen. Ein nicht erreichbarer iDRAC wird als unbekannt behandelt, niemals als sicher eingeschaltet. Laufende Abfragen werden weiterhin zusammengeführt; langsame Befehle können den tatsächlichen Abstand zwischen abgeschlossenen Messungen vergrößern.
+
+Die Auswertung erfasst damit den Verbrauch während des bestätigten Serverbetriebs. iDRAC und Netzteile können auch bei ausgeschaltetem Host Standby-Strom benötigen; dieser wird nicht als Betriebsverbrauch gezählt. „Aus“ bedeutet deshalb nicht, dass am Stromanschluss physisch null Watt gemessen wurden. Die aktuelle Leistungsanzeige bleibt dafür leer.
+
+**Bereits gespeicherte Tageswerte und Tarife bleiben erhalten.** Vor dem Update fälschlich gezählte Ausschaltzeiten werden nicht rückwirkend aus historischen Summen entfernt. Dafür müssten die vorhandenen Journale und Abschaltzeiten gesondert geprüft werden; keine automatische Löschung oder Schätzung.
 
 ### Was genau gerechnet wird
 
@@ -213,7 +386,7 @@ Der eingebaute Server verwendet HTTP. Zugangsdaten zu iDRAC/Proxmox bleiben serv
 
 ## Betrieb und Fehlersuche
 
-Statusabfragen werden zusammengeführt und für POLL_SECONDS (Standard 15 s) gecacht; Aktualisieren liefert den Backend-Snapshot. IPMI-Abfragen laufen innerhalb eines Statuszyklus nacheinander. COMMAND_TIMEOUT_MS gilt pro Befehl (Standard 15 s); der Browser wartet bis zu vier Befehls-Timeouts plus 10 s. Hintergrund-Tabs pausieren ihre eigenen Abfragen. Der Node-Server fragt den Gerätestatus unabhängig davon standardmäßig alle 30 Sekunden ab und zeichnet Energie auf. Home und Einstellungen pollen keine Gerätestatusdaten. In statusabhängigen Kategorien werden vorhandene Werte zunächst sofort angezeigt und bei Bedarf aktualisiert. Bei Verbindungsfehlern erscheinen letzte Werte als veraltet und Steuerbuttons werden gesperrt. Die Energieansicht lädt ihren eigenen Bericht unabhängig vom Gerätestatus.
+Statusabfragen werden zusammengeführt und für POLL_SECONDS (Standard 15 s) gecacht; Aktualisieren liefert den Backend-Snapshot. IPMI-Abfragen laufen innerhalb eines Statuszyklus nacheinander. COMMAND_TIMEOUT_MS gilt pro Befehl (Standard 15 s); der Browser wartet bis zu fünf Befehls-Timeouts plus 10 s. Hintergrund-Tabs pausieren ihre eigenen Abfragen. Der Node-Server fragt den Gerätestatus unabhängig davon standardmäßig alle 30 Sekunden ab und zeichnet Energie auf. Home und Einstellungen pollen keine Gerätestatusdaten. In statusabhängigen Kategorien werden vorhandene Werte zunächst sofort angezeigt und bei Bedarf aktualisiert. Bei Verbindungsfehlern erscheinen letzte Werte als veraltet und Steuerbuttons werden gesperrt. Die Energieansicht lädt ihren eigenen Bericht unabhängig vom Gerätestatus.
 
 - ipmitool nicht gefunden: IPMITOOL_PATH und Homebrew-Pfad prüfen.
 - IPMI-Fehler: Benutzerrechte, Passwort, IPMI-over-LAN und UDP 623 prüfen.

@@ -7,8 +7,10 @@ export function selectPower(sensors){
 const number=v=>Number.isFinite(v)?v:null;
 export function sampleSnapshot(time,idrac,proxmox){
  const nodes=proxmox.ok?proxmox.data.nodes:[],sensors=idrac.ok?idrac.data.sensors:[];
- const power=selectPower(sensors);
+ const reportedPower=idrac.ok&&idrac.data.power==='off'?'off':idrac.ok&&idrac.data.power==='on'?(idrac.data.measurementPower??'on'):'unknown';
+ const serverPower=['on','off'].includes(reportedPower)?reportedPower:'unknown';
+ const power=serverPower==='on'?selectPower(sensors):{value:null,source:null,notice:serverPower==='off'?'Server ausgeschaltet. Verbrauchs- und Kostenzählung pausiert.':'Serverstatus nicht bestätigt. Keine Verbrauchs- oder Kostenfortschreibung.'};
  const cpus=nodes.filter(n=>Number.isFinite(n.cpu)&&n.maxcpu>0),cores=cpus.reduce((s,n)=>s+n.maxcpu,0);
  const memory=nodes.filter(n=>Number.isFinite(n.mem)&&n.maxmem>0),total=memory.reduce((s,n)=>s+n.maxmem,0);
- return {time,cpu:cores?cpus.reduce((s,n)=>s+n.cpu*n.maxcpu,0)/cores:null,memory:total?memory.reduce((s,n)=>s+n.mem,0)/total:null,power:power.value,powerSensor:power.source,powerNotice:power.notice,temperature:number(sensors.find(s=>/inlet/i.test(s.name)&&s.unit==='degrees C')?.value),running:proxmox.ok?proxmox.data.guests.filter(g=>g.status==='running').length:null};
+ return {time,serverPower,cpu:cores?cpus.reduce((s,n)=>s+n.cpu*n.maxcpu,0)/cores:null,memory:total?memory.reduce((s,n)=>s+n.mem,0)/total:null,power:power.value,powerSensor:power.source,powerNotice:power.notice,temperature:number(sensors.find(s=>/inlet/i.test(s.name)&&s.unit==='degrees C')?.value),running:proxmox.ok?proxmox.data.guests.filter(g=>g.status==='running').length:null};
 }
