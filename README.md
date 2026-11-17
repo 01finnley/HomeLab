@@ -1,3 +1,12 @@
+# Neu in v0.21
+
+**[Showmodus & Bedienung](SHOW.md)** · **[Update auf dem Mac mini](UPGRADE.md)**
+
+- `/room`: bisheriges Raumkino.
+- `/show`: Raumkino, Wetter für Viersen, lokale Raumdaten, Stadtgeschichten und eigene Texte im Wechsel; Uhrzeit und Anwesenheit bleiben sichtbar.
+- Devices → Journal: Protokollierung serverweit ein-/ausschalten, inklusive laufender Aufnahme; Einstellung bleibt nach Neustart erhalten. Die Lichtautomatik ist unabhängig.
+- Home bündelt die Daueranzeigen; die vier Hauptkategorien bleiben erhalten. Keine neuen Pflichtvariablen.
+
 # iDrac_management v0.20 · Ereignisvideo und 48-Stunden-Journal
 
 **Devices → Anwesenheitsjournal** zeichnet die Anwesenheitsphase als MP4 mit beiden Kameraperspektiven auf, optional mit dem ausdrücklich gewählten Logitech-Mikrofon. Spulen, automatische Clip-Fortsetzung, Perspektivvergrößerung, Vollbild, Ereignislöschung und eine neue Handyansicht sind enthalten. Alle bisherigen App-Funktionen bleiben verfügbar.

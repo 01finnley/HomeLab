@@ -1,3 +1,18 @@
+# Prüfung v0.21 · 30.10.2026
+
+- Vollständige Node-Testsuite: **207/207 bestanden** (bestehende Funktionen und neue Show-/Journaltests).
+- Nach abschließender Fehlerbehandlung: fokussierte Show-, Raum-, Journal- und Aufnahmeprüfung **36/36 bestanden**.
+- Bestehende Python-/Tapo-Helfertests: **8/8 bestanden**; keine echten Lampen angesprochen.
+- JavaScript-Syntaxprüfung für server/, public/ und scripts/ bestanden.
+- Echter lesender Open-Meteo-Abruf für Viersen erfolgreich: gültiger Modellstand und sechs Stunden Vorhersage. Demo und ausgeschaltetes Wetter werden separat ohne ausgehendes Netz getestet.
+- Browserprüfung im isolierten Demo-Server: Raumfahrt, Wetter, Raumüberblick, Stadtgeschichten, Wechsel per Leiste/Tastatur, Pausieren, Einstellungen und Persistenz, mobiles Journal und Aufzeichnungsschalter. Geprüfte Größen: 1440×900, 1280×800, 390×844, 375×667 und 320×568. Kompakte Wetterdarstellung verhindert Überlagerung mit dem festen Fußbereich.
+- Journal-Schalter mit laufendem Ereignis und Recorder-Stopp, Neustart-Persistenz, serverseitigem Opt-out, ungültigen Payloads, Origin/CSRF-Schutz, Dateirechte-/Speicherfehlern und fortgesetzter 48-Stunden-Bereinigung geprüft.
+- Native Swift-Helfer sind gegenüber v0.20 unverändert. Es wurden auf dem MacBook keine Kamera, kein Mikrofon, keine echten Lichtaktionen und keine Hardware-/VM-Aktionen gestartet. Endgültige Hardwareprüfung erfolgt mit deiner bestehenden Konfiguration auf dem Mac mini.
+
+Die ZIP enthält keine .env, Proxmox-CA, privaten Bilder/Töne, Datenordner, Logs, Python-Umgebung oder native Helfer. Nur die seit v0.20 vorhandenen synthetischen Demo-Bilder/-Clips sind enthalten. Für die echten Aufnahmen und UIDs gilt weiterhin die Anleitung für den Mac mini.
+
+---
+
 # Validierung v0.20 · 26.10.2026
 
 - Vollständiger abschließender Node-Testlauf **198/198 bestanden**, Tapo-Python-Helfertests **8/8 bestanden**. Gezielte Journal-/Aufnahme-/Kamera-Prüfungen **25/25 bestanden**. JavaScript-Syntax geprüft. Bestehende Server-, Proxmox-, Energie-, Editor-, Katalog- und Raumprüfungen bleiben enthalten.

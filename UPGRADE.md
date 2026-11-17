@@ -1,3 +1,19 @@
+# Update auf v0.21 · Showmodus & Journal-Schalter
+
+1. Alte App **auf dem Mac mini** ordentlich beenden. Neue ZIP vom MacBook zum Mac mini kopieren und in einen neuen Ordner entpacken.
+2. Die bisherige `.env`, `certs/`, den **gesamten `data/`-Ordner** und bei Bedarf `services.json`, Secret-Dateien und `logs/` übernehmen. Die Journal-Einstellung wird in `data/presence/index.json` gespeichert und kommt damit mit. Eine eigene `show.json` ebenfalls übernehmen.
+3. Bei einem neuen Projektordner die bisherigen Helfer auf dem Mac mini wie gewohnt einrichten: `npm run devices:setup`, `npm run presence:setup`, für Logitech `npm run presence:usb:setup`, für bisherige Pegelunterstützung `npm run presence:audio:setup` und für Ereignisvideos `npm run presence:record:setup`. UIDs und Zugangsdaten in deiner alten .env behalten. Keine MacBook-Umgebungen oder Binärdateien kopieren. Wer nur die Programmdateien im bisherigen Mac-mini-Ordner aktualisiert, kann seine dortigen Helfer behalten; die Swift-Helfer sind gegenüber v0.20 unverändert.
+4. `npm start`, gegebenenfalls vorhandenen LaunchAgent auf den neuen Ordner umstellen, Browser vollständig neu laden. Es sind **keine neuen Pflichtvariablen** erforderlich.
+5. Auf Home oder in Devices **Showmodus** öffnen. WallPanels Startadresse kann auf die Mac-mini-Adresse mit **`/show`** zeigen. **`/room`** bleibt das bisherige Raumkino.
+
+**Journal:** Devices → Journal → „Protokollierung“. Ausschalten beendet die aktive Video-/Tonaufnahme und unterbindet neue Ereignisse und Startbilder. Bestehende Einträge bleiben abrufbar, die 48-Stunden-Bereinigung läuft weiter. Erkennung, Lichtautomatik und Liveansichten sind unabhängig. Die Einstellung gilt serverweit auf allen Geräten und über Neustarts hinweg. Zum Einschalten müssen PRESENCE_ENABLED und die Journal-Freigabe in .env aktiv sein; ohne explizites PRESENCE_LOG_ENABLED folgt diese wie bisher PRESENCE_ENABLED.
+
+**Show:** Raumkino, Wetter für Viersen, Live-Raumüberblick, Stadtgeschichten und optionale eigene Texte. Uhr und Anwesenheit bleiben sichtbar. Über ⚙ Inhalte und Tempo auswählen. Wetter benötigt ausgehendes HTTPS zu Open-Meteo und kann mit SHOW_WEATHER_ENABLED=false vollständig deaktiviert werden. Stadttexte sind kuratierte Informationen mit Quellen, keine aktuellen Nachrichten. Details und eigene Texte: [SHOW.md](SHOW.md).
+
+Alle früheren Funktionen einschließlich Dateien, Editor, Energie, iDRAC, Proxmox, Lichtsteuerung, Kamera-Livebilder, 30-Sekunden-Rückblick und Ereignisvideos bleiben enthalten. Bestehende Zugangsdaten werden nicht mitgeliefert.
+
+---
+
 # iDrac_management v0.20 · Ereignisvideo und 48-Stunden-Journal
 
 **Devices → Anwesenheitsjournal** zeichnet die Anwesenheitsphase als MP4 mit beiden Kameraperspektiven auf, optional mit dem ausdrücklich gewählten Logitech-Mikrofon. Spulen, automatische Clip-Fortsetzung, Perspektivvergrößerung, Vollbild, Ereignislöschung und eine neue Handyansicht sind enthalten. Alle bisherigen App-Funktionen bleiben verfügbar.

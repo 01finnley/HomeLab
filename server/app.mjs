@@ -14,9 +14,10 @@ import {createCameraHub} from './camera-hub.mjs';
 import {createPresence} from './presence.mjs';
 import {createPresenceJournal} from './presence-journal.mjs';
 import {createPresenceRecorder} from './presence-recorder.mjs';
+import {createShow} from './show.mjs';
 import {guestIdentity} from './guest.mjs';
-const PUBLIC_FILES = new Map([['/','index.html'],['/room','room-display.html'],['/room/','room-display.html'],['/room-display.js','room-display.js'],['/room-display.css','room-display.css'],['/room-tour.mjs','room-tour.mjs'],['/room-fog.mjs','room-fog.mjs'],['/editor','editor.html'],['/editor/','editor.html'],['/editor.css','editor.css'],['/editor.js','editor.js'],['/editor-model.mjs','editor-model.mjs'],['/live','live.html'],['/live/','live.html'],['/live.css','live.css'],['/live-boot.js','live-boot.js'],['/live.js','live.js'],['/live-data.mjs','live-data.mjs'],['/devices-data.mjs','devices-data.mjs'],['/devices-ui.mjs','devices-ui.mjs'],['/camera-ui.mjs','camera-ui.mjs'],['/camera-model.mjs','camera-model.mjs'],['/camera.css','camera.css'],['/presence-journal-ui.mjs','presence-journal-ui.mjs'],['/presence-journal.css','presence-journal.css'],['/presence-ui.mjs','presence-ui.mjs'],['/devices-scene.mjs','devices-scene.mjs'],['/room-model.mjs','room-model.mjs'],['/room-renderer.mjs','room-renderer.mjs'],['/live-scene.mjs','live-scene.mjs'],['/observer-data.mjs','observer-data.mjs'],['/camera-flight.mjs','camera-flight.mjs'],['/file-galaxy.mjs','file-galaxy.mjs'],['/folder-branches.mjs','folder-branches.mjs'],['/file-universe.mjs','file-universe.mjs'],['/atlas-data.mjs','atlas-data.mjs'],['/story.mjs','story.mjs'],['/boot.js','boot.js'],['/app.js','app.js'],['/startup.mjs','startup.mjs'],['/navigation.mjs','navigation.mjs'],['/insights.mjs','insights.mjs'],['/energy-ui.mjs','energy-ui.mjs'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
-export function createApp(c, providers, {automatic=true,devices:deviceService=null,cameras:cameraService=null,journal:journalService=null}={}) {
+const PUBLIC_FILES = new Map([['/','index.html'],['/show','room-display.html'],['/show/','room-display.html'],['/show-model.mjs','show-model.mjs'],['/show-display.mjs','show-display.mjs'],['/room','room-display.html'],['/room/','room-display.html'],['/room-display.js','room-display.js'],['/room-display.css','room-display.css'],['/room-tour.mjs','room-tour.mjs'],['/room-fog.mjs','room-fog.mjs'],['/editor','editor.html'],['/editor/','editor.html'],['/editor.css','editor.css'],['/editor.js','editor.js'],['/editor-model.mjs','editor-model.mjs'],['/live','live.html'],['/live/','live.html'],['/live.css','live.css'],['/live-boot.js','live-boot.js'],['/live.js','live.js'],['/live-data.mjs','live-data.mjs'],['/devices-data.mjs','devices-data.mjs'],['/devices-ui.mjs','devices-ui.mjs'],['/camera-ui.mjs','camera-ui.mjs'],['/camera-model.mjs','camera-model.mjs'],['/camera.css','camera.css'],['/presence-journal-ui.mjs','presence-journal-ui.mjs'],['/presence-journal.css','presence-journal.css'],['/presence-ui.mjs','presence-ui.mjs'],['/devices-scene.mjs','devices-scene.mjs'],['/room-model.mjs','room-model.mjs'],['/room-renderer.mjs','room-renderer.mjs'],['/live-scene.mjs','live-scene.mjs'],['/observer-data.mjs','observer-data.mjs'],['/camera-flight.mjs','camera-flight.mjs'],['/file-galaxy.mjs','file-galaxy.mjs'],['/folder-branches.mjs','folder-branches.mjs'],['/file-universe.mjs','file-universe.mjs'],['/atlas-data.mjs','atlas-data.mjs'],['/story.mjs','story.mjs'],['/boot.js','boot.js'],['/app.js','app.js'],['/startup.mjs','startup.mjs'],['/navigation.mjs','navigation.mjs'],['/insights.mjs','insights.mjs'],['/energy-ui.mjs','energy-ui.mjs'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
+export function createApp(c, providers, {automatic=true,devices:deviceService=null,cameras:cameraService=null,journal:journalService=null,show:showService=null}={}) {
   let energy=null,energyFailure=null,disposed=false,monitorTimer=null;
   try{energy=new EnergyStore({directory:c.energyDirectory,timeZone:c.energyZone,poll:Math.max(c.poll,c.energyPoll),retention:c.energyRetention});if(c.demo)seedDemoEnergy(energy);}catch(err){energy?.close();energy=null;energyFailure=err.code?'Energiespeicher nicht verfügbar. Datenordner und Schreibrechte prüfen.':err.message;}
   const energyMeta=()=>{if(!energy)return {ok:false,error:energyFailure,automatic};const today=energy.state.days[energy.zoned(Date.now()).day];return {ok:!energy.error,error:energy.error,automatic,poll:c.energyPoll,timeZone:c.energyZone,kwh:today?.kwh??0,lastAt:energy.state.lastAt,power:energy.state.recent.at(-1)?.power||'unknown',tariff:energy.priceAt(Date.now())};};
@@ -26,6 +27,7 @@ export function createApp(c, providers, {automatic=true,devices:deviceService=nu
   const guestCache=new Map();
   const observer=createObserver(c,providers);
   const editor=createEditor(c);
+  const show=showService||createShow(c);
   const devices=deviceService||createDevices(c);
   const logDir=path.join(c.root,'logs');
   fs.mkdirSync(logDir,{recursive:true,mode:0o700});
@@ -108,7 +110,8 @@ export function createApp(c, providers, {automatic=true,devices:deviceService=nu
         const file=PUBLIC_FILES.get(route), content=fs.readFileSync(path.join(c.root,'public',file));
         res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':/\.m?js$/.test(file)?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webmanifest')?'application/manifest+json':'image/svg+xml'});res.end(content);return;
       }
-      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.20.0',energy:energyMeta(),services:c.services||[],requestTimeout:c.timeout*5+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
+      if(req.method==='GET'&&route==='/api/show'){if(url.search)throw new ServiceError('Keine Showparameter erforderlich.',400);return send(res,200,await show.get());}
+      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.21.0',energy:energyMeta(),services:c.services||[],requestTimeout:c.timeout*5+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
       if(route==='/api/devices'&&req.method==='GET'){if(url.search)throw new ServiceError('Keine Geräteparameter erforderlich.',400);return send(res,200,await devices.snapshot());}
       if(route==='/api/devices/control'&&req.method==='POST'){
         if(url.search)throw new ServiceError('Keine Geräteparameter erforderlich.',400);
@@ -135,6 +138,14 @@ export function createApp(c, providers, {automatic=true,devices:deviceService=nu
         entry.timer=setInterval(draw,Math.max(125,1000/(c.cameraFPS||5))).unref();res.on('close',()=>{clearInterval(entry.timer);cameraStreams.delete(entry);});draw();return;
       }
       if(req.method==='GET'&&route==='/api/presence/journal'){if(url.search)throw new ServiceError('Keine Journalparameter erforderlich.',400);return send(res,200,journal.snapshot());}
+      if(req.method==='POST'&&route==='/api/presence/journal/settings'){
+        if(url.search)throw new ServiceError('Keine Journalparameter erforderlich.',400);
+        if(req.headers['x-csrf-token']!==csrf||!req.headers.origin)throw new ServiceError('Sicherheits-Token und eigener Ursprung erforderlich.',403);
+        if(!req.headers['content-type']?.startsWith('application/json'))throw new ServiceError('JSON erforderlich.',415);
+        const value=await body(req);if(!value||Array.isArray(value)||Object.keys(value).length!==1||typeof value.enabled!=='boolean')throw new ServiceError('Protokollierung ein oder aus wählen.',400);
+        audit({ip,target:{kind:'journal',enabled:value.enabled},result:'requested',demo:c.demo});
+        const result=await journal.setEnabled(value.enabled);audit({ip,target:{kind:'journal',enabled:value.enabled},result:'accepted',demo:c.demo});return send(res,200,result);
+      }
       if(req.method==='POST'&&route==='/api/presence/journal/delete'){
         if(url.search)throw new ServiceError('Keine Löschparameter erforderlich.',400);
         if(req.headers['x-csrf-token']!==csrf||!req.headers.origin)throw new ServiceError('Sicherheits-Token und eigener Ursprung erforderlich.',403);
@@ -228,7 +239,7 @@ export function createApp(c, providers, {automatic=true,devices:deviceService=nu
       if(req.method==='GET'&&route==='/api/diagnostics'){
         const snapshot=await status();
         res.setHeader('Content-Disposition','attachment; filename="idrac-diagnostics.json"');
-        return send(res,200,{version:'0.20.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
+        return send(res,200,{version:'0.21.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
       }
       if(req.method==='GET'&&route==='/api/audit'){
         const lines=fs.existsSync(auditFile)?fs.readFileSync(auditFile,'utf8').trim().split('\n').filter(Boolean).slice(-40).map(x=>JSON.parse(x)):[];
@@ -276,7 +287,7 @@ export function createApp(c, providers, {automatic=true,devices:deviceService=nu
   });
   const closeServer=server.close.bind(server);server.close=function(callback){for(const s of cameraStreams){clearInterval(s.timer);s.res.destroy();}cameraStreams.clear();for(const s of mediaStreams){s.stream.destroy();s.res.destroy();}mediaStreams.clear();return closeServer(callback);};
   server.on('listening',()=>{if(!automatic)return;cameras.start();journal.start?.();presence.start();const run=async()=>{const started=Date.now();try{await status({fresh:true});}catch{}if(!disposed)monitorTimer=setTimeout(run,Math.max(500,c.energyPoll*1000-(Date.now()-started))).unref();};monitorTimer=setTimeout(run,0).unref();});
-  server.on('close',()=>{disposed=true;clearTimeout(monitorTimer);energy?.close();presence.close();unsubscribe?.();journal.close();cameras.close();for(const s of cameraStreams){clearInterval(s.timer);s.res.destroy();}cameraStreams.clear();devices.close();});
+  server.on('close',()=>{disposed=true;clearTimeout(monitorTimer);energy?.close();show.close();presence.close();unsubscribe?.();journal.close();cameras.close();for(const s of cameraStreams){clearInterval(s.timer);s.res.destroy();}cameraStreams.clear();devices.close();});
   server.finalize=()=>journal.finished?.()||Promise.resolve();
   server.requestTimeout=20000;server.headersTimeout=15000;
   return server;

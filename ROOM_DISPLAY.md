@@ -1,3 +1,9 @@
+# Zwei getrennte Daueranzeigen · v0.21
+
+**`/room`** ist weiterhin das reine Raumkino. **`/show`** kombiniert es mit Wetter, einem Raumüberblick, Stadtgeschichten und eigenen Texten. Die Uhr und der Anwesenheitsstatus bleiben bei beiden sichtbar. Auf Home sowie in Devices sind beide Modi direkt erreichbar. Alle Show-Einstellungen stehen in [SHOW.md](SHOW.md).
+
+---
+
 **Neu in v0.18:** Kamera-Livebilder und 30-Sekunden-Rückblick unter Devices, optional schwebend im Zimmer. Bilder bleiben im RAM; keine Aufnahmen auf Datenträger. Anleitung: [CAMERA_VIEW.md](CAMERA_VIEW.md).
 
 # Raumkino · automatisch auf dem Tablet

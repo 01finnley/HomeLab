@@ -11,7 +11,7 @@
 
 .camera-portal{transition:opacity .3s,transform .14s linear}@media(prefers-reduced-motion:reduce){.camera-portal{transition:none}}
 
-#camera-image[src^="/api/cameras/tablet/"],
+camera-image[src^="/api/cameras/tablet/"],
 .camera-portal img[src^="/api/cameras/tablet/"] {
   transform: rotate(180deg);
 }

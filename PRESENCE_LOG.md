@@ -1,3 +1,15 @@
+# Protokollierung direkt in der App · v0.21
+
+Unter **Devices → Journal → Protokollierung** kannst du neue Ereignisse, Startbilder und Ereignisvideos ein- oder ausschalten. Ausschalten beendet auch eine aktive Tonaufnahme. Der letzte Videoabschnitt wird abgeschlossen; die Schaltfläche zeigt solange die laufende Änderung an. Vorhandene Ereignisse bleiben erhalten und sind weiterhin löschbar; die 48-Stunden-Bereinigung läuft auch bei ausgeschalteter Aufzeichnung weiter.
+
+Die Einstellung gilt auf dem Mac mini für alle Browser und bleibt im privaten Journalindex über einen Neustart hinweg gespeichert. Zum Einschalten müssen PRESENCE_ENABLED und die bestehende Journal-Freigabe (`PRESENCE_LOG_ENABLED`, ohne Eintrag wie bisher an PRESENCE_ENABLED gekoppelt) aktiviert sein. .env-Verbote werden nicht von der Oberfläche übergangen. Bei einem beschädigten/nicht beschreibbaren Journal bleibt der Fehler sichtbar.
+
+Anwesenheitserkennung, Personen-Nebel, Kamera-Liveansichten, 30-Sekunden-Puffer, Pegelauswertung und Lichtautomatik sind davon unabhängig. Ausgeschaltet werden die dauerhafte Anwesenheitsprotokollierung sowie neue Foto-, Video- und Tondateien des Journals. Die Pegelauswertung für Anwesenheit speichert weiterhin keine Tondateien. Nach erneutem Einschalten beginnt ein neues Ereignis erst bei einer neuen visuellen Beobachtung; die ausgeschaltete Zeit wird nicht nachträglich ergänzt.
+
+API-Schreibzugriff bleibt durch LAN/VPN, Host, Origin und CSRF geschützt. Einstellungsänderungen werden ohne Bilder/Töne im Aktionsprotokoll festgehalten.
+
+---
+
 # Aktuell seit v0.20
 
 Das Journal unterstützt nun fortlaufende Ereignisvideos mit optionalem Logitech-Ton, feste **48 Stunden** Aufbewahrung, einzelne Ereignislöschung und getrennte Handy-Listen-/Detailansichten. Die folgenden Angaben dokumentieren die frühere Foto-Version. Für die aktuelle Einrichtung und die wirksamen Grenzen gilt **[RECORDING.md](RECORDING.md)**; insbesondere gilt die frühere 30-Tage-Einstellung nicht mehr.

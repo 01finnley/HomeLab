@@ -1,3 +1,13 @@
+# v0.21 · 30.10.2026
+
+- Separater Showmodus unter /show; ursprüngliches Raumkino unter /room bleibt erhalten.
+- Ruhige wechselnde Ansichten: Zimmer, Open-Meteo-Wetter für Viersen, aktuelle Licht-/Kamerastatus und redaktionelles Stadtwissen mit Primärquellen.
+- Eigene lokale Textkarten, einstellbares Tempo und Inhalte; Browser speichert die Anzeigeauswahl.
+- Uhrzeit, Datum und Anwesenheitsanzeige bleiben sichtbar. Touch-/Tastatursteuerung, Vollbild, Wake-Lock-Versuch und reduzierte Bewegung; versteckte Infoseiten belasten die 3D-Ansicht nicht.
+- Wetter wird serverseitig auf eine feste Zieladresse begrenzt und mit Timeout, Größenlimit, Cache, Ausfallkennzeichnung und optionaler vollständiger Abschaltung geladen.
+- Journal-Schalter: dauerhafte, serverweite Einstellung; Ausschalten schließt laufendes Ereignis und Video/Ton ab. Bestehende Einträge und 48-Stunden-Bereinigung bleiben erhalten. Lichtautomatik läuft unabhängig.
+- Aufgeräumte Home-Einstiege, kürzerer Journal-Einstieg und mobile Journal-Steuerung; vier Hauptkategorien bleiben erhalten.
+
 # v0.20.0 · Ereignisvideo, optionaler Ton und Mobile
 
 - Fortlaufende H.264-/AAC-MP4-Aufnahme mit beiden Kameraperspektiven, kurzen RAM-Vorlaufbildern und Minutenabschnitten. Gemeinsame Bildquellen, kein FFmpeg. Optionaler expliziter Logitech-Audioeingang mit eigener macOS-Freigabe.
