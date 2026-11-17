@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 · 16.10.2026
+
+- Eigenes Home-Menü nach dem einmaligen Startbildschirm; Start wartet auf Konfiguration und Darstellung, nicht auf Geräteabfragen.
+- Genau vier feste Hauptkategorien auf allen Bildschirmgrößen: Home, Server, Dienste, Energie. Hardware/Monitor als Server-Unterbereiche; Aktivitäten und Einstellungen über Home. Alle bisherigen Funktionen bleiben erhalten.
+- Unmittelbarer Kategorienwechsel mit lokalen Lade-/Fehlerzuständen, geteiltem Status-Cache und zusammengeführten Anfragen. Kein Vollbild-Lader beim Wechseln, keine Ladeanimation in den Dock-Schaltflächen.
+- Vier separate schwarz-weiße Glaskacheln, 12 px Zwischenraum, angepasste Radien; Leistenhöhe weiter 76 px. Graphit, Silber und Platin ersetzen farbige Lichtakzente bei weiter kompatiblen Browser-Sicherungen.
+- Home und Einstellungen ohne Geräte-Polling; Energiebericht unabhängig abrufbar. Automatischer Energie-Sammler im Backend unverändert.
+- Gültige Direktlinks bleiben erhalten; verspätete Antworten öffnen nach dem Verlassen eines Gastlinks keinen Dialog. Fehlgeschlagene Aktualisierung bewahrt vorhandene Daten und sperrt veraltete Steuerung.
+- 41 automatisierte Prüfungen einschließlich Navigation, Start ohne Gerätedaten, Cache/Fehlerbehandlung und weiterhin aller Sicherheits- und Energieprüfungen.
+
 ## 0.5.0 · 16.10.2026
 
 - Eigene Energie-Kategorie mit automatischem, browserunabhängigem Hintergrundsammler und dauerhaftem privaten Journal auf dem Mac.

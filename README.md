@@ -1,4 +1,4 @@
-# iDrac_management v0.5 · Glass & Energy
+# iDrac_management v0.6 · Home & Glass
 
 Vollständige lokale Web-App für Dell PowerEdge R720 / iDRAC7 und Proxmox VE auf deinem Mac mini M1. Node.js >=22, keine npm-Laufzeitabhängigkeiten, keine Cloud. Bestehende `.env`, CA-Datei, Secrets und Service-Links bleiben kompatibel.
 
@@ -10,6 +10,23 @@ Vollständige lokale Web-App für Dell PowerEdge R720 / iDRAC7 und Proxmox VE au
 4. Im Projektordner `npm start`, dann `http://127.0.0.1:3100` öffnen. Browser nach einem Update neu laden. Kein `npm install` und kein Build erforderlich. VS Code Live Server ersetzt das Node-Backend nicht.
 
 `npm run demo` öffnet eine vollständige Simulation ohne Hardwarezugriff und ohne Lesen deiner .env/Secrets. Der Demo-Energiebereich enthält sieben Tage ausdrücklich simulierte Beispieldaten mit einem Beispieltarif von 0,35 €/kWh. Diese Daten liegen ausschließlich unter `data/demo-energy`, getrennt von echten Daten unter `data/energy`.
+
+## Vier Bereiche, ein schneller Einstieg
+
+Nach dem einmaligen Logo-Startbildschirm öffnet sich **Home**. Der Start bereitet Konfiguration, Module und Darstellung vor; iDRAC und Proxmox müssen dafür keine Messwerte liefern. Der Home-Bildschirm selbst löst keine Geräte-Statusabfrage aus. Die automatische Energieaufzeichnung auf dem Mac läuft unabhängig weiter.
+
+Die untere Leiste enthält auf Mac, iPad und Handy genau vier unveränderliche Kategorieschaltflächen:
+
+| Kategorie | Funktionen |
+| --- | --- |
+| **Home** | Startmenü; Verknüpfungen zu Monitor, Aktivitäten und Einstellungen. Einstellungen enthalten Verbindungen, Darstellung, Hinweise, Sicherung, Diagnose und Service-Link-Hilfe. |
+| **Server** | Übersicht mit Leistungswerten, Verbindungen und Gästen; Unterbereiche Hardware und Monitor mit allen bisherigen Sensoren, Power-Aktionen, Systemereignissen, Diagrammen und Exporten. |
+| **Dienste** | VMs, Container, Filter, Favoriten, Listen-/Kachelansicht, Nodes, Storage, Gastdetails, Konfiguration, Snapshots, Konsole, Notizen und bestätigte Aktionen. |
+| **Energie** | Dauerhafte Verbrauchs- und Kostenauswertung, Zeiträume, Messprotokoll, CSV/JSON und Tarifverwaltung. |
+
+Ein Klick wechselt sofort in die Kategorie. Nur dort erscheinen bei Bedarf lokale Platzhalter oder eine verständliche Fehlermeldung mit Wiederholung. Bereits geladene Statusdaten werden geteilt und während einer Aktualisierung weiter angezeigt; doppelte Anfragen werden zusammengeführt. Die Leiste enthält keine Ladeanimation und es gibt keinen erneuten Vollbild-Ladescreen beim Wechseln. Direkte Gastlinks und Browser-Zurück/Vorwärts bleiben verfügbar. Verlässt du einen Gastlink vor Ende seiner Abfrage, öffnet die verspätete Antwort kein unerwünschtes Detailfenster.
+
+Die vier separaten Glaskacheln sind an die Referenz angelehnt: 12 Pixel Abstand, kleinere Kachelradien und eine weich gerundete Außenfläche. Die bisherige Leistenhöhe von 76 Pixeln bleibt erhalten; der Geräte-Sicherheitsabstand wird zusätzlich berücksichtigt. Alle Funktionen bleiben über die neue Ordnung oder die Schnellsuche erreichbar.
 
 ## Energie: automatisch aufzeichnen und berechnen
 
@@ -82,7 +99,7 @@ ENERGY_DATA_DIR=
 
 ## Mehr Spielraum fürs Design
 
-Unter Verbindungen → **Dein Look** stehen Mint, Eisblau und Champagner zur Wahl. Lichtakzente, die Glaskante, eine schwebende Glaslinse und die Energieanzeige passen sich an. „Sanft lebendig“ aktiviert ruhige Bewegungen und zeigerabhängige Lichtreflexionen; „Ruhig“ hält sie an. Reduzierte Bewegung/Transparenz und höherer Kontrast werden berücksichtigt. „Weniger Transparenz“ bleibt erhalten. Auf dem Handy bündelt „Mehr“ Hardware, Aktivitäten und Verbindungen; alle Funktionen bleiben erreichbar.
+Unter Home → Einstellungen → **Dein Look** stehen die neutralen Glasnuancen Graphit, Silber und Platin zur Wahl. Oberfläche, Diagramme und Statusflächen bleiben konsequent schwarz-weiß. Lichtkanten und zeigerabhängige Reflexionen geben den Flächen Tiefe. „Sanft lebendig“ erlaubt ruhige Bewegungen in dekorativen Elementen; „Ruhig“ hält sie an. Die Kategorieschaltflächen bleiben immer ohne Ladeanimation. Reduzierte Bewegung/Transparenz und höherer Kontrast werden berücksichtigt. „Weniger Transparenz“ bleibt verfügbar. Alte Look-Einstellungen und Browser-Sicherungen lassen sich weiterverwenden und werden als entsprechende neutrale Glasnuance dargestellt.
 
 Look, Favoriten, VM-Notizen und Oberflächeneinstellungen bleiben lokal in deinem Browser und können über die vorhandene Browser-Sicherung übertragen werden. Energiedaten und Strompreis liegen hingegen zentral auf dem Mac und sind auf allen Geräten gleich.
 
@@ -109,7 +126,7 @@ Zum gefahrlosen Ausprobieren: `npm run demo`. Die Demo liest keine .env und kein
 
 Die schwarze Oberfläche hat schwebende Glas-Navigation, transparente Detail- und Bestätigungsdialoge, Lichtkanten und sanfte Übergänge. Messwerte bleiben auf dunklen Karten. Der Effekt ist eine CSS-Umsetzung, inspiriert von Liquid Glass; keine native Apple-Komponente.
 
-Unter **Verbindungen → Darstellung** kannst du zwischen Liquid Glass und Weniger Transparenz wählen. Die Wahl wird mit deinen Favoriten im selben Browserprofil gespeichert. Keine Synchronisierung zwischen Geräten. Reduzierte Bewegung/Transparenz und erhöhter Kontrast werden bei Browserunterstützung per CSS berücksichtigt. Ohne Hintergrundunschärfe-Unterstützung gibt es deckende Flächen. Unschärfe ist auf Navigation und Dialoge begrenzt.
+Unter **Home → Einstellungen → Darstellung** kannst du zwischen Liquid Glass und Weniger Transparenz wählen. Die Wahl wird mit deinen Favoriten im selben Browserprofil gespeichert. Keine Synchronisierung zwischen Geräten. Reduzierte Bewegung/Transparenz und erhöhter Kontrast werden bei Browserunterstützung per CSS berücksichtigt. Ohne Hintergrundunschärfe-Unterstützung gibt es deckende Flächen. Die Glasflächen haben dunkle Unterlagen für gut lesbare Texte; schwächere Geräte können die deckende Darstellung verwenden.
 
 ## Enthaltene Funktionen
 
@@ -123,7 +140,7 @@ Unter **Verbindungen → Darstellung** kannst du zwischen Liquid Glass und Wenig
 - Lokales Audit-Protokoll und Diagnose-Download ohne Dashboard-Secrets oder CSRF-Token. Die Diagnose enthält lokale Netzwerk-/Hardwaredaten; vor dem Weitergeben prüfen.
 - LAN-/VPN-Schutz, serverseitige Secrets, Demo, Web-App-Manifest/Icons und Mac-Startskripte.
 
-Alle Funktionen aus 0.4 bleiben erhalten. Keine VM-Löschung, Migration, Snapshot-Wiederherstellung, Lüftermanipulation oder Firmware-Änderungen. Konfiguration und Snapshots sind lesend. Aus Gastkonfigurationen werden nur ausgewählte Felder übertragen: keine Cloud-Init-Passwörter, SSH-Schlüssel oder freien Startargumente.
+Alle Funktionen aus 0.5 bleiben erhalten. Keine VM-Löschung, Migration, Snapshot-Wiederherstellung, Lüftermanipulation oder Firmware-Änderungen. Konfiguration und Snapshots sind lesend. Aus Gastkonfigurationen werden nur ausgewählte Felder übertragen: keine Cloud-Init-Passwörter, SSH-Schlüssel oder freien Startargumente.
 
 ## iDRAC-Aktionen
 
@@ -196,7 +213,7 @@ Der eingebaute Server verwendet HTTP. Zugangsdaten zu iDRAC/Proxmox bleiben serv
 
 ## Betrieb und Fehlersuche
 
-Statusabfragen werden zusammengeführt und für POLL_SECONDS (Standard 15 s) gecacht; Aktualisieren liefert den Backend-Snapshot. IPMI-Abfragen laufen innerhalb eines Statuszyklus nacheinander. COMMAND_TIMEOUT_MS gilt pro Befehl (Standard 15 s); der Browser wartet bis zu vier Befehls-Timeouts plus 10 s. Hintergrund-Tabs pausieren ihre eigenen Abfragen. Der Node-Server fragt den Gerätestatus unabhängig davon standardmäßig alle 30 Sekunden ab und zeichnet Energie auf. Bei Verbindungsfehlern erscheinen letzte Werte als veraltet und Steuerbuttons werden gesperrt.
+Statusabfragen werden zusammengeführt und für POLL_SECONDS (Standard 15 s) gecacht; Aktualisieren liefert den Backend-Snapshot. IPMI-Abfragen laufen innerhalb eines Statuszyklus nacheinander. COMMAND_TIMEOUT_MS gilt pro Befehl (Standard 15 s); der Browser wartet bis zu vier Befehls-Timeouts plus 10 s. Hintergrund-Tabs pausieren ihre eigenen Abfragen. Der Node-Server fragt den Gerätestatus unabhängig davon standardmäßig alle 30 Sekunden ab und zeichnet Energie auf. Home und Einstellungen pollen keine Gerätestatusdaten. In statusabhängigen Kategorien werden vorhandene Werte zunächst sofort angezeigt und bei Bedarf aktualisiert. Bei Verbindungsfehlern erscheinen letzte Werte als veraltet und Steuerbuttons werden gesperrt. Die Energieansicht lädt ihren eigenen Bericht unabhängig vom Gerätestatus.
 
 - ipmitool nicht gefunden: IPMITOOL_PATH und Homebrew-Pfad prüfen.
 - IPMI-Fehler: Benutzerrechte, Passwort, IPMI-over-LAN und UDP 623 prüfen.

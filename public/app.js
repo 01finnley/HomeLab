@@ -1,10 +1,11 @@
+import {routeGroups,needsStatus,resolveRoute,createResource,validateStatus} from './navigation.mjs';
 import {energyHTML} from './energy-ui.mjs';
 import {loadInitialState} from './startup.mjs';
 import {preferences,currentAlerts,summarizeHistory,historyCSV,csv,browserBackup} from './insights.mjs';
 'use strict';
 const $=id=>document.getElementById(id);
 const icons={grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',server:'M4 3h16v7H4z M4 14h16v7H4z M7 6h.01 M7 17h.01 M11 6h6 M11 17h6',layers:'m12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',clock:'M12 8v5l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3l1-1h4l1 1 1 3 3 1 2 2v4l-2 2-3 1-1 3-1 1h-4l-1-1-1-3-3-1-2-2V9l2-2 3-1z',shield:'m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5z m-4 10 3 3 5-6',refresh:'M20 7v5h-5 M4 17v-5h5 M5 7a8 8 0 0 1 13-2l2 3 M4 16l2 3a8 8 0 0 0 13-2',power:'M12 2v10 M6 5a9 9 0 1 0 12 0',temp:'M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0 M12 8v9',bolt:'m13 2-9 12h7l-1 8 10-12h-7z',cpu:'M6 6h12v12H6z M9 9h6v6H9z M9 2v4 M15 2v4 M9 18v4 M15 18v4 M2 9h4 M2 15h4 M18 9h4 M18 15h4',memory:'M3 7h18v10H3z M7 10v4 M11 10v4 M15 10v4 M19 10v4 M6 17v3 M10 17v3 M14 17v3 M18 17v3',arrow:'M5 12h14 m-5-5 5 5-5 5',fan:'M12 12c-8-4-7-10-2-10 4 0 4 5 2 10 M12 12c4-8 10-7 10-2 0 4-5 4-10 2 M12 12c8 4 7 10 2 10-4 0-4-5-2-10 M12 12c-4 8-10 7-10 2 0-4 5-4 10-2',external:'M14 3h7v7 m-10 3 10-10 M10 3H3v18h18v-7'};
-Object.assign(icons,{pulse:'M2 12h4l3-8 5 16 3-8h5',bell:'M5 17h14l-2-4V8a5 5 0 0 0-10 0v5z M10 21h4',pause:'M8 5v14 M16 5v14',play:'m7 4 14 8-14 8z',expand:'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',list:'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',note:'M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5',close:'M6 6l12 12 M18 6 6 18',star:'m12 3 3 6 6 1-4.5 4.5 1 6.5L12 18l-5.5 3 1-6.5L3 10l6-1z',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',terminal:'m6 8 4 4-4 4 M13 16h5 M3 4h18v16H3z',network:'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4',download:'M12 3v12 m-5-5 5 5 5-5 M4 16v5h16v-5',copy:'M8 8h13v13H8z M3 16V3h13',check:'m5 12 4 4 10-10'});
+Object.assign(icons,{home:'m3 10 9-7 9 7 M5 9v12h5v-7h4v7h5V9',pulse:'M2 12h4l3-8 5 16 3-8h5',bell:'M5 17h14l-2-4V8a5 5 0 0 0-10 0v5z M10 21h4',pause:'M8 5v14 M16 5v14',play:'m7 4 14 8-14 8z',expand:'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',list:'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',note:'M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5',close:'M6 6l12 12 M18 6 6 18',star:'m12 3 3 6 6 1-4.5 4.5 1 6.5L12 18l-5.5 3 1-6.5L3 10l6-1z',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',terminal:'m6 8 4 4-4 4 M13 16h5 M3 4h18v16H3z',network:'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4',download:'M12 3v12 m-5-5 5 5 5-5 M4 16v5h16v-5',copy:'M8 8h13v13H8z M3 16V3h13',check:'m5 12 4 4 10-10'});
 const icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]||icons.server}"/></svg>`;
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -19,7 +20,7 @@ let prefs=readPrefs();let appearance=prefs.appearance==='solid'?'solid':'glass';
 document.documentElement.dataset.appearance=appearance;
 let favorites=new Set(Array.isArray(prefs.favorites)?prefs.favorites:[]);
 const savePrefs=()=>{try{localStorage.setItem('idrac.preferences.v02',JSON.stringify({...prefs,accent,motion,favorites:[...favorites],appearance,layout,limits,notes}));}catch{toast('Browser-Speicher nicht verfügbar. Einstellungen bleiben nur bis zum Schließen erhalten.',true);}};
-let accent=['mint','ice','amber'].includes(prefs.accent)?prefs.accent:'mint',motion=prefs.motion==='quiet'?'quiet':'ambient';
+let accent=['mint','ice','amber'].includes(prefs.accent)?prefs.accent:'ice',motion=prefs.motion==='quiet'?'quiet':'ambient';
 document.documentElement.dataset.accent=accent;document.documentElement.dataset.motion=motion;
 let energyReport=null,energyError='',energyBusy=false,energyRange='month',energyMetric='kwh',energyPriceDraft=null,energyFrom='',energyTo='',energyRows=31,energyRequest=0,energyHover=0;
 let layout=prefs.layout==='list'?'list':'grid',limits=preferences(prefs.limits),notes={};
@@ -27,8 +28,10 @@ for(const [k,v] of Object.entries(prefs.notes||{}).slice(0,300))if(/^[A-Za-z0-9.
 let preferenceDrafts={},noteDrafts={},monitorRange='all',sensorFilter='all',sensorSearch='',paused=false,ready=false,booting=false,changeEvents=[],commandIndex=0,commandEntries=[];
 let search='',sort='name',selected=null,guestData=null,guestError='',detailTab='summary',guestLoading=false,guestRequest=0;
 const guestKey=g=>`${g.node}/${g.type}/${g.vmid}`;
-let config=null,data=null,tab='overview',filter='all',fetching=false,requestFailed=false,confirmation=null,executing=false,actionPending=false,task=null,taskTimer=null,auditRows=[],toastTimer,confirmTimer;
-const pages={energy:['Dein Server. Deine Energie.','Automatisch erfasst. Dauerhaft gespeichert. Übersichtlich berechnet.','Energie'],monitor:['Mehr als ein Moment.','Ressourcen, Energie und Hinweise. Alles an einem Ort.','Monitor'],overview:['Alles im Blick.','Hardware und virtuelle Maschinen, an einem Ort.','Übersicht'],hardware:['Nah an der Hardware.','Power, Sensoren und Systemereignisse über iDRAC7.','Hardware & iDRAC'],proxmox:['Deine Dienste.','Virtuelle Maschinen und Container. Mit einem Klick im Detail.','Dienste'],activity:['Jede Aktion nachvollziehbar.','Lokales Aktionsprotokoll und iDRAC-Systemereignisse.','Aktivitäten'],settings:['Verbunden. Und geschützt.','Deine Verbindungen und serverseitigen Schutzmechanismen.','Verbindungen']};
+let statusPromise=null,statusError='',auditPromise=null,auditLoaded=false,auditError='',activeRouteKey=null,routeSequence=0;
+const statusResource=createResource(async()=>validateStatus(await api('/api/status')),{ttl:()=>config?.poll*1000||15000});
+let config=null,data=null,tab='home',filter='all',fetching=false,requestFailed=false,confirmation=null,executing=false,actionPending=false,task=null,taskTimer=null,auditRows=[],toastTimer,confirmTimer;
+const pages={home:['Dein Kontrollraum.','Ein klarer Einstieg. Alle Funktionen an ihrem Platz.','Home'],energy:['Dein Server. Deine Energie.','Automatisch erfasst. Dauerhaft gespeichert. Übersichtlich berechnet.','Energie'],monitor:['Mehr als ein Moment.','Ressourcen, Energie und Hinweise. Alles an einem Ort.','Monitor'],overview:['Alles im Blick.','Hardware und virtuelle Maschinen, an einem Ort.','Übersicht'],hardware:['Nah an der Hardware.','Power, Sensoren und Systemereignisse über iDRAC7.','Hardware & iDRAC'],proxmox:['Deine Dienste.','Virtuelle Maschinen und Container. Mit einem Klick im Detail.','Dienste'],activity:['Jede Aktion nachvollziehbar.','Lokales Aktionsprotokoll und iDRAC-Systemereignisse.','Aktivitäten'],settings:['Verbunden. Und geschützt.','Deine Verbindungen und serverseitigen Schutzmechanismen.','Einstellungen']};
 async function api(path,body){
   let res;
   try{res=await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-CSRF-Token':config.csrf}:{},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(config?.requestTimeout||70000)});}
@@ -41,7 +44,7 @@ function metric(label,value,unit,note,ico,color=''){return `<article class="metr
 const idrac=()=>data?.idrac.ok?data.idrac.data:null;
 const pve=()=>data?.proxmox.ok?data.proxmox.data:null;
 function powerButtons(){
-  const power=idrac()?.power, enabled=config?.actions&&!actionPending&&!requestFailed&&!paused;
+  const power=idrac()?.power, enabled=config?.actions&&!actionPending&&!requestFailed&&!paused&&!statusStale();
   return `<button class="button" data-power="on" ${!enabled||power==='on'?'disabled':''}>${icon('power')}Einschalten</button><button class="button secondary" data-power="soft" ${!enabled||power!=='on'?'disabled':''}>${icon('power')}Herunterfahren</button>`;
 }
 function hero(){
@@ -58,7 +61,7 @@ function chart(){return `<article class="panel"><div class="panel-head"><div><h2
 function consoleURL(g){const url=new URL(config.pveURL+'/');url.search=new URLSearchParams({console:g.type==='qemu'?'kvm':'lxc',novnc:'1',vmid:String(g.vmid),node:g.node,resize:'scale',vmname:g.name||guestData?.status?.name||''});return url.href;}
 function managementURL(g){return config.pveURL+'/#v1:0:='+g.type+'%2F'+g.vmid;}
 function serviceLinks(g){return (config.services||[]).filter(s=>s.vmid===g.vmid&&(!s.node||s.node===g.node)&&(!s.type||s.type===g.type));}
-function guestActions(g){const running=g.status==='running';return ['start','shutdown','reboot'].map(a=>`<button class="button small ${a==='start'?'':'secondary'}" data-guest="${esc(JSON.stringify({kind:'guest',node:g.node,type:g.type,vmid:g.vmid,action:a}))}" ${!config.pveActions||actionPending||requestFailed||paused||g.template||g.lock||(a==='start'?g.status!=='stopped':!running)?'disabled':''}>${{start:'Starten',shutdown:'Herunterfahren',reboot:'Neustarten'}[a]}</button>`).join('');}
+function guestActions(g){const running=g.status==='running';return ['start','shutdown','reboot'].map(a=>`<button class="button small ${a==='start'?'':'secondary'}" data-guest="${esc(JSON.stringify({kind:'guest',node:g.node,type:g.type,vmid:g.vmid,action:a}))}" ${!config.pveActions||actionPending||requestFailed||paused||statusStale()||g.template||g.lock||(a==='start'?g.status!=='stopped':!running)?'disabled':''}>${{start:'Starten',shutdown:'Herunterfahren',reboot:'Neustarten'}[a]}</button>`).join('');}
 function guestCard(g,actions=false){
  const running=g.status==='running',ratio=g.maxmem?g.mem/g.maxmem:0,key=guestKey(g),favorite=favorites.has(key);
  return `<article class="guest-card"><button class="favorite ${favorite?'is-favorite':''}" data-favorite="${esc(key)}" aria-label="${esc(g.name||g.vmid)} ${favorite?'aus Favoriten entfernen':'als Favorit speichern'}" aria-pressed="${favorite}">${icon('star')}</button><button class="guest-open" data-open="${esc(key)}" aria-label="Details für ${esc(g.name||`Gast ${g.vmid}`)} öffnen"><div class="guest-symbol">${icon(g.type==='qemu'?'layers':'terminal')}</div><div class="guest-heading"><div><div class="guest-name">${esc(g.name||`Gast ${g.vmid}`)}</div><div class="guest-meta">${g.type==='qemu'?'VM':'LXC'} ${esc(g.vmid)} · ${esc(g.node)}</div></div></div><div class="guest-status">${tag(g.template?'Vorlage':running?'Läuft':g.status==='stopped'?'Gestoppt':g.status,running?'good':'')}${g.lock?tag('Gesperrt','warn'):''}<span>Details ${icon('arrow')}</span></div><div class="guest-metrics"><span>CPU <strong>${percent(g.cpu)}</strong></span><span>RAM <strong>${bytes(g.mem)}</strong></span></div><progress value="${Number.isFinite(ratio)?Math.max(0,Math.min(ratio,1)):0}" max="1" aria-label="Speicherauslastung"></progress><div class="guest-meta">${uptime(g.uptime)} Uptime · ${g.maxcpu||'—'} vCPU · ${bytes(g.maxmem)}</div></button>${actions?`<div class="guest-actions">${guestActions(g)}</div>`:''}</article>`;
@@ -88,28 +91,38 @@ function healthPanel(){
 }
 function restoreFocus(id,start,end){if(id&&$(id)){const el=$(id);el.focus({preventScroll:true});if(typeof el.setSelectionRange==='function'&&start!==null)el.setSelectionRange(start,end);}}
 function render(){
-  if(!config||!data)return;
+  if(!config)return;
+  document.querySelector('.page-heading').hidden=tab==='home';
   const focused=document.activeElement,focusID=focused?.id,start=focused?.selectionStart,end=focused?.selectionEnd;
   const [title,desc,name]=pages[tab];$('page-title').textContent=title;$('page-description').textContent=desc;$('breadcrumb').textContent=name;
-  document.querySelectorAll('.nav-item').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-  $('open-more').classList.toggle('active',['hardware','activity','settings'].includes(tab));
+  document.querySelectorAll('.nav-item').forEach(b=>{const active=b.dataset.group===routeGroups[tab];b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  sectionTabs();
   const warnings=[];
-  if(requestFailed)warnings.push('Backend-Verbindung unterbrochen. Angezeigte Werte sind veraltet; Aktionen gesperrt.');
-  if(!data.idrac.ok)warnings.push(data.idrac.error);
-  if(!data.proxmox.ok)warnings.push(data.proxmox.error);
-  if(idrac()?.warnings.length)warnings.push(...idrac().warnings);
-  if(config.insecureTLS)warnings.push('Proxmox: TLS-Zertifikatsprüfung deaktiviert. CA-Datei empfohlen.');
+  if(needsStatus(tab)&&data){
+   if(requestFailed)warnings.push('Verbindung unterbrochen. Letzte Werte sind veraltet; Steuerung gesperrt.');
+   else if(statusStale())warnings.push('Letzte Messwerte werden angezeigt. Die Steuerung wartet auf aktuelle Daten.');
+   if(!data.idrac.ok)warnings.push(data.idrac.error);
+   if(!data.proxmox.ok)warnings.push(data.proxmox.error);
+   if(idrac()?.warnings.length)warnings.push(...idrac().warnings);
+  }
+  if(config.insecureTLS&&tab==='settings')warnings.push('Proxmox: TLS-Zertifikatsprüfung deaktiviert. CA-Datei empfohlen.');
   $('connection-banner').hidden=!warnings.length;$('connection-banner').textContent=warnings.join(' · ');
-  $('updated-text').textContent=(requestFailed?'Veraltet · ':'Aktualisiert ')+time(data.timestamp);$('live-dot').classList.toggle('stale',requestFailed||!data.idrac.ok||!data.proxmox.ok);
+  const stamp=tab==='energy'?energyReport?.lastAt:needsStatus(tab)?data?.timestamp:null;
+  $('updated-text').textContent=stamp?(requestFailed&&needsStatus(tab)?'Letzter Stand · ':'Aktualisiert ')+time(stamp):tab==='home'?'Bereit für dich':tab==='settings'?'Lokale Konfiguration':statusError?'Verbindung prüfen':'Daten in dieser Kategorie';
+  $('live-dot').classList.toggle('stale',needsStatus(tab)&&(!data||requestFailed||statusStale()));
+  $('refresh').hidden=['home','settings'].includes(tab);
   renderTools();updateAlertCount();
+  const pendingStatus=needsStatus(tab)&&!data;
+  if(tab==='home')$('view').innerHTML=homeMenu();
+  if(pendingStatus&&tab!=='activity')$('view').innerHTML=categoryLoading();
   if(tab==='energy')$('view').innerHTML=energyHTML(energyReport,{icon,range:energyRange,metric:energyMetric,priceDraft:energyPriceDraft,from:energyFrom,to:energyTo,busy:energyBusy,error:energyError,rows:energyRows});
-  if(tab==='monitor')$('view').innerHTML=monitorPanel();
-  if(tab==='overview')$('view').innerHTML=hero()+energyTeaser()+metrics()+`<div class="grid-two">${chart()}${connections()}</div>`+healthPanel()+guestsPanel(true);
-  if(tab==='hardware')$('view').innerHTML=hero()+`<div class="split-panel spaced"><article class="panel"><h2>Power-Steuerung</h2><p class="settings-note">„Herunterfahren“ sendet ein ACPI-Soft-Shutdown. Das Betriebssystem muss darauf reagieren. Ob alle Gäste sauber stoppen, hängt von Proxmox und der Gastkonfiguration ab.</p><div class="notice">Kein automatischer Fallback auf hartes Ausschalten. Bei fehlender Reaktion zuerst Betriebssystem und Gäste prüfen.</div><div class="hero-buttons">${['reset','cycle','off'].map(a=>`<button class="button danger small" data-power="${a}" ${!config.actions||!config.hardPower||actionPending||requestFailed||paused?'disabled':''}>${{reset:'Hard Reset',cycle:'Power Cycle',off:'Hart ausschalten'}[a]}</button>`).join('')}</div><p class="metric-note">Separates Opt-in: ALLOW_HARD_POWER=true</p></article><article class="panel"><h2>Controller-Informationen</h2><p class="settings-note">Management-Controller des PowerEdge R720</p><pre class="code">${esc(idrac()?.details||'Noch keine Controller-Daten verfügbar.')}</pre></article></div>`+sensorsPanel()+eventsPanel();
-  if(tab==='proxmox')$('view').innerHTML=taskPanel()+guestsPanel()+metrics()+`<div class="split-panel">${nodesPanel()}${storagePanel()}</div>`;
-  if(tab==='activity')$('view').innerHTML=taskPanel()+changesPanel()+auditPanel()+eventsPanel();
+  if(tab==='monitor'&&!pendingStatus)$('view').innerHTML=monitorPanel();
+  if(tab==='overview'&&!pendingStatus)$('view').innerHTML=hero()+energyTeaser()+metrics()+`<div class="grid-two">${chart()}${connections()}</div>`+healthPanel()+guestsPanel(true);
+  if(tab==='hardware'&&!pendingStatus)$('view').innerHTML=hero()+`<div class="split-panel spaced"><article class="panel"><h2>Power-Steuerung</h2><p class="settings-note">„Herunterfahren“ sendet ein ACPI-Soft-Shutdown. Das Betriebssystem muss darauf reagieren. Ob alle Gäste sauber stoppen, hängt von Proxmox und der Gastkonfiguration ab.</p><div class="notice">Kein automatischer Fallback auf hartes Ausschalten. Bei fehlender Reaktion zuerst Betriebssystem und Gäste prüfen.</div><div class="hero-buttons">${['reset','cycle','off'].map(a=>`<button class="button danger small" data-power="${a}" ${!config.actions||!config.hardPower||actionPending||requestFailed||paused||statusStale()?'disabled':''}>${{reset:'Hard Reset',cycle:'Power Cycle',off:'Hart ausschalten'}[a]}</button>`).join('')}</div><p class="metric-note">Separates Opt-in: ALLOW_HARD_POWER=true</p></article><article class="panel"><h2>Controller-Informationen</h2><p class="settings-note">Management-Controller des PowerEdge R720</p><pre class="code">${esc(idrac()?.details||'Noch keine Controller-Daten verfügbar.')}</pre></article></div>`+sensorsPanel()+eventsPanel();
+  if(tab==='proxmox'&&!pendingStatus)$('view').innerHTML=taskPanel()+guestsPanel()+metrics()+`<div class="split-panel">${nodesPanel()}${storagePanel()}</div>`;
+  if(tab==='activity')$('view').innerHTML=taskPanel()+changesPanel()+(auditLoaded?auditPanel():`<article class="panel spaced"><h2>Aktionsprotokoll</h2><p class="settings-note">${auditError?esc(auditError):'Protokoll wird geladen …'}</p><button class="button secondary small" id="load-audit">Neu laden</button></article>`)+(data?eventsPanel():categoryLoading('Systemereignisse'));
   if(tab==='settings')$('view').innerHTML=settingsPanel();
-  if(tab==='overview')requestAnimationFrame(drawChart);
+  if(tab==='overview'&&data)requestAnimationFrame(drawChart);
   if(tab==='monitor')requestAnimationFrame(drawMonitorCharts);
   if(tab==='energy')requestAnimationFrame(drawEnergyChart);
   if($('alerts-dialog').open)renderAlerts();
@@ -126,18 +139,25 @@ function drawChart(){
   if(!valid.length){ctx.fillStyle='#999999';ctx.fillText('Noch keine CPU-Messwerte verfügbar',left+12,h/2);return;}
   const first=samples[0].time,last=samples.at(-1).time,x=i=>first===last?right:left+(samples[i].time-first)/(last-first)*(right-left),y=v=>bottom-Math.min(1,Math.max(0,v))*(bottom-top);
   // Null readings form gaps; do not imply successful monitoring while offline.
-  ctx.strokeStyle='#b3e8c9';ctx.lineWidth=2;ctx.beginPath();let started=false,previousTime=null;
+  ctx.strokeStyle='#ededed';ctx.lineWidth=2;ctx.beginPath();let started=false,previousTime=null;
   samples.forEach((s,i)=>{if(!Number.isFinite(s.cpu)){started=false;previousTime=null;return;}if(previousTime!==null&&s.time-previousTime>config.poll*2500)started=false;previousTime=s.time;if(started)ctx.lineTo(x(i),y(s.cpu));else ctx.moveTo(x(i),y(s.cpu));started=true;});ctx.stroke();
-  samples.forEach((s,i)=>{if(Number.isFinite(s.cpu)){ctx.beginPath();ctx.arc(x(i),y(s.cpu),samples.length===1?3:1.8,0,Math.PI*2);ctx.fillStyle='#b3e8c9';ctx.fill();}});
+  samples.forEach((s,i)=>{if(Number.isFinite(s.cpu)){ctx.beginPath();ctx.arc(x(i),y(s.cpu),samples.length===1?3:1.8,0,Math.PI*2);ctx.fillStyle='#ededed';ctx.fill();}});
   $('chart-start').textContent=samples.length===1?'Erster Messpunkt · Verlauf entsteht automatisch':time(samples[0].time);
 }
-async function refresh(){
-  if(fetching||!config)return;fetching=true;$('refresh').disabled=true;$('refresh').classList.add('spin');
-  try{const next=await api('/api/status');trackChanges(data,next);data=next;requestFailed=false;render();if(tab==='energy')loadEnergy();if(selected)loadGuest(false);}
-  catch(err){requestFailed=true;toast(err.message,true);if(data){render();if(selected)renderGuest();}else{$('view').innerHTML=empty('Backend nicht erreichbar',err.message);$('updated-text').textContent='Verbindung fehlgeschlagen';$('live-dot').classList.add('stale');}}
-  finally{fetching=false;$('refresh').disabled=false;$('refresh').classList.remove('spin');}
+async function refresh(force=true){
+ if(!config)return;
+ if(statusPromise)return statusPromise;
+ fetching=true;$('refresh').disabled=true;$('refresh').classList.add('spin');render();
+ statusPromise=(async()=>{
+  try{const next=await statusResource.load({force});trackChanges(data,next);data=next;requestFailed=false;statusError='';render();if(selected)loadGuest(false);if($('search-dialog').open)renderCommands();return next;}
+  catch(err){requestFailed=true;statusError=err.message;render();if(selected)renderGuest();if($('alerts-dialog').open)renderAlerts();if($('search-dialog').open)renderCommands();return null;}
+  finally{fetching=false;statusPromise=null;$('refresh').disabled=false;$('refresh').classList.remove('spin');if(!data&&needsStatus(tab))render();}
+ })();return statusPromise;
 }
-async function loadAudit(){try{auditRows=await api('/api/audit');if(tab==='activity')render();}catch(err){toast(err.message,true);}}
+async function loadAudit(){
+ if(auditPromise)return auditPromise;
+ auditPromise=(async()=>{try{auditRows=await api('/api/audit');auditLoaded=true;auditError='';}catch(err){auditError=err.message;}finally{auditPromise=null;if(tab==='activity')render();}})();return auditPromise;
+}
 async function openConfirm(target){
   if(actionPending||!ready)return;
   actionPending=true;render();if(selected)renderGuest();
@@ -186,17 +206,28 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='guest-search'){search=e.target.value;render();}});
 document.addEventListener('change',e=>{if(e.target.id==='guest-sort'){sort=e.target.value;render();}if(e.target.id==='appearance-select'){appearance=e.target.value==='solid'?'solid':'glass';document.documentElement.dataset.appearance=appearance;savePrefs();}});
-$('refresh').addEventListener('click',()=>config?refresh():initialize());
+$('refresh').addEventListener('click',()=>config?refreshCurrent():initialize());
 window.addEventListener('resize',()=>{drawChart();drawMonitorCharts();drawEnergyChart();if(selected)drawGuestCharts();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&!paused)refresh();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&!paused)refreshCurrent(false);});
 
-function navigate(next){if(!pages[next])return;if($('more-dialog').open)$('more-dialog').close();tab=next;window.scrollTo(0,0);if(location.hash!==`#${next}`)location.hash=next;render();if(tab==='activity')loadAudit();if(tab==='energy')loadEnergy();}
-function applyRoute(){
- const hash=location.hash.slice(1);
- if(hash.startsWith('guest/')){const [,node,type,id]=hash.split('/');const g=pve()?.guests.find(g=>g.node===node&&g.type===type&&String(g.vmid)===id);if(g)openGuest(guestKey(g),false);else{tab='proxmox';render();}}
- else if(pages[hash]){if(tab!==hash)window.scrollTo(0,0);tab=hash;render();if(tab==='activity')loadAudit();if(tab==='energy')loadEnergy();}
+function navigate(next){
+ if(!pages[next])return;
+ if(location.hash==='#'+next)applyRoute(true);else{location.hash=next;applyRoute();}
 }
-window.addEventListener('hashchange',()=>{if(ready&&config&&data){if(!location.hash.startsWith('#guest/')&&$('guest-dialog').open)$('guest-dialog').close();applyRoute();}});
+function applyRoute(force=false){
+ const key=location.hash||'#home';if(key===activeRouteKey&&!force)return;
+ activeRouteKey=key;const sequence=++routeSequence,route=resolveRoute(key);tab=route.tab;
+ if(!route.guest&&$('guest-dialog').open)$('guest-dialog').close();
+ window.scrollTo(0,0);render();
+ if(needsStatus(tab))refresh(false).then(()=>{
+  if(sequence!==routeSequence||!route.guest)return;
+  const g=pve()?.guests.find(g=>guestKey(g)===guestKey(route.guest));
+  if(g)openGuest(guestKey(g),false);else if(data)toast('Gast nicht gefunden oder mit diesen Rechten nicht sichtbar.',true);
+ });
+ if(tab==='energy')loadEnergy();
+ if(tab==='activity')loadAudit();
+}
+window.addEventListener('hashchange',()=>{if(ready&&config)applyRoute();});
 function selectedSummary(){return pve()?.guests.find(g=>selected&&guestKey(g)===guestKey(selected));}
 async function openGuest(key,updateHash=true){
  const g=pve()?.guests.find(g=>guestKey(g)===key);if(!g)return;
@@ -264,33 +295,31 @@ $('guest-dialog').addEventListener('close',()=>{selected=null;guestData=null;gue
 document.addEventListener('click',e=>{if(e.target.closest('#refresh-guest'))loadGuest();});
 let pollTimer;
 async function initialize(){
- if(booting)return;booting=true;ready=false;
+ if(booting)return;booting=true;ready=false;clearInterval(pollTimer);
  $('app-shell').hidden=true;$('app-shell').inert=true;$('startup').hidden=false;$('startup').classList.remove('failed');$('startup').setAttribute('aria-busy','true');$('startup-error').hidden=true;$('startup-retry').hidden=true;
- const phases={connect:'Verbindung zum Mac wird hergestellt …',devices:'iDRAC & Proxmox werden abgefragt …',ready:'Dein Workspace ist bereit.'};
+ const phases={connect:'Dein Workspace wird verbunden …',interface:'Die Oberfläche wird vorbereitet …',ready:'Dein Workspace ist bereit.'};
  try{
-  const initial=await loadInitialState({bootstrap:async()=>{config=await api('/api/bootstrap');return config;},status:()=>api('/api/status'),assets:async()=>{await document.fonts.ready;const image=new Image();image.src='/favicon.svg';await image.decode();},phase:key=>{$('startup-message').textContent=phases[key];document.querySelectorAll('.startup-steps span').forEach(el=>el.classList.toggle('active',el.id==='boot-'+key));}});
-  config=initial.config;data=initial.data;requestFailed=false;$('demo-banner').hidden=!config.demo;$('mode').textContent=config.demo?'DEMO':'LAN / VPN';
-  const hash=location.hash.slice(1);if(pages[hash])tab=hash;
-  let initialGuest=null;
-  if(hash.startsWith('guest/')){const [,node,type,id]=hash.split('/');initialGuest=pve()?.guests.find(g=>g.node===node&&g.type===type&&String(g.vmid)===id);tab='proxmox';if(initialGuest){$('startup-message').textContent='Dein Dienst wird vorbereitet …';selected={node:initialGuest.node,type:initialGuest.type,vmid:initialGuest.vmid};guestData=null;guestError='';detailTab='summary';await loadGuest();}}
-  if(tab==='activity')try{auditRows=await api('/api/audit');}catch{toast('Aktionsprotokoll konnte nicht geladen werden.',true);}
-  if(tab==='energy'){await loadEnergy(false);}
-  render();$('app-shell').classList.add('preparing');$('app-shell').hidden=false;
-  // Layout and canvases settle while the shell remains invisible and inert.
+  const initial=await loadInitialState({bootstrap:()=>api('/api/bootstrap'),assets:async()=>{await document.fonts.ready;const image=new Image();image.src='/favicon.svg';await image.decode();},phase:key=>{$('startup-message').textContent=phases[key];document.querySelectorAll('.startup-steps span').forEach(el=>el.classList.toggle('active',el.id==='boot-'+key));}});
+  config=initial.config;$('demo-banner').hidden=!config.demo;$('mode').textContent=config.demo?'DEMO':'LAN / VPN';
+  tab=resolveRoute(location.hash).tab;render();$('app-shell').classList.add('preparing');$('app-shell').hidden=false;
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  ready=true;$('app-shell').classList.remove('preparing');$('app-shell').hidden=false;$('app-shell').inert=false;$('startup').hidden=true;$('startup').setAttribute('aria-busy','false');
-  requestAnimationFrame(()=>{drawChart();drawMonitorCharts();drawEnergyChart();});if(initialGuest){renderGuest();$('guest-dialog').showModal();}else applyRoute();
-  clearInterval(pollTimer);pollTimer=setInterval(()=>{if(!document.hidden&&ready&&!paused)refresh();},config.poll*1000);
+  ready=true;$('app-shell').classList.remove('preparing');$('app-shell').inert=false;$('startup').hidden=true;$('startup').setAttribute('aria-busy','false');
+  applyRoute(true);
+  pollTimer=setInterval(()=>{if(!document.hidden&&ready&&!paused)refreshCurrent(false);},config.poll*1000);
  }catch(err){$('app-shell').hidden=true;$('startup').classList.add('failed');$('startup').setAttribute('aria-busy','false');$('startup-message').textContent='Dein Workspace konnte nicht starten.';$('startup-error').textContent=err.message;$('startup-error').hidden=false;$('startup-retry').hidden=false;}
  finally{booting=false;}
 }
 $('startup-retry').addEventListener('click',initialize);
 
-function activeAlerts(){return currentAlerts(data,limits,{stale:requestFailed,paused});}
-function updateAlertCount(){const alerts=activeAlerts(),count=$('alert-count');count.textContent=alerts.length>9?'9+':alerts.length;count.hidden=!alerts.length;$('open-alerts').setAttribute('aria-label',`Hinweiszentrum öffnen · ${alerts.length} ${alerts.length===1?'Hinweis':'Hinweise'}`);}
+function activeAlerts(){if(!data)return [];return currentAlerts(data,limits,{stale:requestFailed,paused});}
+function updateAlertCount(){const alerts=activeAlerts(),count=$('alert-count');count.textContent=alerts.length>9?'9+':alerts.length;count.hidden=!alerts.length;$('open-alerts').setAttribute('aria-label',data?`Hinweiszentrum öffnen · ${alerts.length} ${alerts.length===1?'Hinweis':'Hinweise'}`:'Hinweiszentrum öffnen · Status bei Bedarf laden');}
 function renderTools(){
- const running=(pve()?.guests||[]).filter(g=>g.status==='running').length,partial=!data?.idrac.ok||!data?.proxmox.ok;
- $('workspace-tools').innerHTML=`<div class="workspace-pulse"><span class="live-dot ${paused||requestFailed||partial?'stale':''}"></span><span>${paused?'Abfrage pausiert':requestFailed?'Verbindung unterbrochen':partial?'Teilweise verbunden':'Live verbunden'}</span><span class="tool-divider"></span><span>${running} Dienste aktiv</span></div><div class="tool-actions"><button class="tool-button ${paused?'is-paused':''}" data-tool="pause" aria-label="Automatische Abfrage ${paused?'fortsetzen':'pausieren'}" aria-pressed="${paused}">${icon(paused?'play':'pause')}<span>${paused?'Fortsetzen':'Live'}</span></button><button class="tool-button" data-tool="export-history" aria-label="Messverlauf als CSV exportieren">${icon('download')}<span>Export</span></button><button class="tool-button fullscreen-control" data-tool="fullscreen" aria-label="Vollbild umschalten">${icon('expand')}</button></div>`;
+ $('workspace-tools').hidden=['home','settings'].includes(tab);
+ if(['home','settings'].includes(tab))return;
+ const running=(pve()?.guests||[]).filter(g=>g.status==='running').length,partial=!!data&&(!data.idrac.ok||!data.proxmox.ok);
+ const energyView=tab==='energy',label=paused?'Abfrage pausiert':energyView?(energyError?'Energieverbindung prüfen':energyReport?'Energiejournal':'Journal wird geladen'):!data?'Dein Bereich':requestFailed?'Verbindung unterbrochen':partial?'Teilweise verbunden':'Live verbunden';
+ const note=energyView?'Aufzeichnung auf dem Mac':data?running+' Dienste aktiv':'Daten in dieser Kategorie';
+ $('workspace-tools').innerHTML=`<div class="workspace-pulse"><span class="live-dot ${paused||requestFailed||partial?'stale':''}"></span><span>${label}</span><span class="tool-divider"></span><span>${note}</span></div><div class="tool-actions"><button class="tool-button ${paused?'is-paused':''}" data-tool="pause" aria-label="Automatische Abfrage ${paused?'fortsetzen':'pausieren'}" aria-pressed="${paused}">${icon(paused?'play':'pause')}<span>${paused?'Fortsetzen':'Live'}</span></button><button class="tool-button" data-tool="export-history" aria-label="Messverlauf als CSV exportieren">${icon('download')}<span>Export</span></button><button class="tool-button fullscreen-control" data-tool="fullscreen" aria-label="Vollbild umschalten">${icon('expand')}</button></div>`;
 }
 function rangeSamples(){const history=data?.history||[];if(monitorRange==='all'||!history.length)return history;return history.filter(s=>s.time>=history.at(-1).time-Number(monitorRange)*60000);}
 function monitorChart(key,title,description,value,unit,ico){return `<article class="panel monitor-chart"><div class="panel-head"><div><h2>${title}</h2><p>${description}</p></div>${icon(ico)}</div><div class="monitor-value">${esc(value)} <small>${unit}</small></div><div class="chart-wrap"><canvas id="monitor-${key}" role="img" aria-label="${esc(title)} im Messverlauf"></canvas></div></article>`;}
@@ -306,19 +335,19 @@ function drawMonitorCharts(){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)continue;const dpr=window.devicePixelRatio||1;
   canvas.width=w*dpr;canvas.height=h*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
   const left=34,right=w-8,top=12,bottom=h-22,ratio=['cpu','memory'].includes(key),v=samples.map(p=>p[key]).filter(Number.isFinite),max=ratio?1:Math.max(1,...v)*1.15;
-  ctx.strokeStyle='#ffffff12';ctx.fillStyle='#95a4af';ctx.font='10px -apple-system, sans-serif';
+  ctx.strokeStyle='#ffffff12';ctx.fillStyle='#a4a4a4';ctx.font='10px -apple-system, sans-serif';
   [0,.5,1].forEach(t=>{const y=bottom-t*(bottom-top);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillText(fmt(t*max*(ratio?100:1)),0,y+3);});
   if(!v.length){ctx.fillText('Noch keine Messwerte',left+8,h/2);continue;}
   const first=samples[0].time,last=samples.at(-1).time,x=s=>first===last?right:left+(s.time-first)/(last-first)*(right-left),y=value=>bottom-Math.max(0,Math.min(value/max,1))*(bottom-top);
-  ctx.strokeStyle=({cpu:'#b3e8ce',memory:'#b8d8f5',power:'#e1d5b5',temperature:'#b7c0ce'})[key];ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();let gap=true,previous=null;
+  ctx.strokeStyle=({cpu:'#ededed',memory:'#c4c4c4',power:'#dcdcdc',temperature:'#b8b8b8'})[key];ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();let gap=true,previous=null;
   samples.forEach(s=>{if(!Number.isFinite(s[key])){gap=true;previous=null;return;}if(previous&&s.time-previous.time>config.poll*2500)gap=true;if(gap)ctx.moveTo(x(s),y(s[key]));else ctx.lineTo(x(s),y(s[key]));gap=false;previous=s;});ctx.stroke();
   samples.forEach(s=>{if(Number.isFinite(s[key])){ctx.beginPath();ctx.arc(x(s),y(s[key]),2,0,Math.PI*2);ctx.fillStyle=ctx.strokeStyle;ctx.fill();}});
-  ctx.fillStyle='#95a4af';ctx.fillText(time(first).slice(0,5),left,h-3);ctx.textAlign='right';ctx.fillText(time(last).slice(0,5),right,h-3);
+  ctx.fillStyle='#a4a4a4';ctx.fillText(time(first).slice(0,5),left,h-3);ctx.textAlign='right';ctx.fillText(time(last).slice(0,5),right,h-3);
  }
 }
 function alertRow(a){return `<button class="alert-row ${a.severity}" data-alert-route="${a.route}"><span class="alert-symbol">${icon(a.severity==='info'?'note':'shield')}</span><span><strong>${esc(a.title)}</strong><small>${esc(a.description)}</small></span>${icon('arrow')}</button>`;}
-function renderAlerts(){const alerts=activeAlerts();$('alerts-body').innerHTML=`<p class="settings-note">Aktuelle Momentaufnahme · ${data?time(data.timestamp):'—'}. Hinweise werden bei geöffnetem Workspace aktualisiert.</p>${alerts.map(alertRow).join('')||`<div class="all-clear">${icon('shield')}<h3>Alles ruhig.</h3><p>Keine aktuellen Hinweise aus den verfügbaren Daten.</p></div>`}<p class="metric-note">Schwellwerte sind Orientierungshilfen. iDRAC-Sensorwarnungen werden unabhängig davon angezeigt.</p><button class="button secondary small" data-alert-route="settings">Hinweisschwellen einstellen ${icon('settings')}</button>`;}
-function openAlerts(){if(!ready)return;renderAlerts();if(!$('alerts-dialog').open)$('alerts-dialog').showModal();}
+function renderAlerts(){const alerts=activeAlerts();$('alerts-body').innerHTML=!data?`<p class="settings-note">${statusError?esc(statusError):'Hinweise werden hier geladen. Deine Navigation bleibt verfügbar.'}</p><button class="button small secondary" data-tool="retry-status">Erneut abfragen</button>`:`<p class="settings-note">Aktuelle Momentaufnahme · ${data?time(data.timestamp):'—'}. Hinweise werden bei geöffnetem Workspace aktualisiert.</p>${alerts.map(alertRow).join('')||`<div class="all-clear">${icon('shield')}<h3>Alles ruhig.</h3><p>Keine aktuellen Hinweise aus den verfügbaren Daten.</p></div>`}<p class="metric-note">Schwellwerte sind Orientierungshilfen. iDRAC-Sensorwarnungen werden unabhängig davon angezeigt.</p><button class="button secondary small" data-alert-route="settings">Hinweisschwellen einstellen ${icon('settings')}</button>`;}
+function openAlerts(){if(!ready)return;if(!data)refresh(false);renderAlerts();if(!$('alerts-dialog').open)$('alerts-dialog').showModal();}
 function preferencesPanel(){return `<article class="panel spaced"><div class="panel-head"><div><div class="eyebrow">DEINE EINSTELLUNGEN</div><h2>Passend zu deinem Server.</h2><p>Diese Einstellungen und VM-Notizen bleiben in diesem Browser.</p></div>${icon('settings')}</div><form id="preferences-form"><div class="preference-grid">${[['cpu','CPU-Hinweis','%',1,100,1],['memory','RAM-Hinweis','%',1,100,1],['storage','Storage-Hinweis','%',1,100,1],['temperature','Einlasstemperatur','°C',10,80,1]].map(([key,label,unit,min,max,step])=>`<label>${label}<span class="input-unit"><input id="limit-${key}" name="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${esc(preferenceDrafts[key]??limits[key])}" required><span>${unit}</span></span></label>`).join('')}</div><div class="preferences-actions"><button class="button small" type="submit">Einstellungen speichern ${icon('check')}</button><button class="button small secondary" type="button" data-tool="export-preferences">Notizen & Einstellungen sichern ${icon('download')}</button><label class="button small secondary file-label">Sicherung einlesen<input id="import-preferences" type="file" accept=".json,application/json" aria-label="Einstellungen aus Sicherung einlesen"></label></div><p class="metric-note">Die Sicherung enthält deine Notizen, Favoriten und Oberflächen-Einstellungen. Keine .env oder Zugangsdaten. Beim Einlesen werden vorhandene Browser-Einstellungen ersetzt.</p></form></article>`;}
 function notesPanel(g){const key=guestKey(g),note=notes[key],text=noteDrafts[key]??note?.text??'';return `<section class="detail-section"><div class="panel-head"><div><h3>Deine Notizen</h3><p>Für ${esc(selectedSummary()?.name||g.vmid)} · nur in diesem Browser</p></div>${icon('note')}</div><label for="guest-note" class="sr-only">Notiz für diesen Gast</label><textarea id="guest-note" maxlength="4000" placeholder="Wofür läuft dieser Dienst? Wartungshinweise, offene Aufgaben …">${esc(text)}</textarea><div class="note-footer"><span id="note-counter">${text.length} / 4000</span><span>${note?.updated?'Gespeichert '+esc(new Date(note.updated).toLocaleString('de-DE')):'Noch nicht gespeichert'}</span></div><button class="button small" id="save-note">Notiz speichern ${icon('check')}</button><p class="metric-note">Keine Passwörter oder Tokens eintragen. Die Notizen werden nicht an Proxmox oder den Mac übertragen. Unter Verbindungen kannst du eine Sicherung herunterladen.</p></section>`;}
 function trackChanges(previous,next){
@@ -334,21 +363,24 @@ function downloadText(filename,content,type='text/csv;charset=utf-8'){
 }
 async function runTool(tool){
  if(!ready)return;
- if(tool==='pause'){paused=!paused;render();toast(paused?'Oberfläche pausiert. Steuerung gesperrt; die Energieaufzeichnung läuft im Hintergrund weiter.':'Automatische Abfrage fortgesetzt.');if(!paused)refresh();}
+ if(tool==='pause'){paused=!paused;render();toast(paused?'Oberfläche pausiert. Steuerung gesperrt; die Energieaufzeichnung läuft im Hintergrund weiter.':'Automatische Abfrage fortgesetzt.');if(!paused)refreshCurrent();}
  if(tool==='alerts')openAlerts();
  if(tool==='export-history'&&tab==='energy'){exportEnergyCSV();return;}
+ if(tool==='export-history'&&!data){toast('Zuerst die Messwerte in einer Kategorie laden.');return;}
  if(tool==='export-history'){downloadText('idrac-verlauf.csv',historyCSV(tab==='monitor'?rangeSamples():data.history));toast('Messverlauf exportiert.');}
  if(tool==='export-sensors'){downloadText('idrac-sensoren.csv',csv([['Sensor','Messwert','Einheit','Status'],...(idrac()?.sensors||[]).map(s=>[s.name,s.reading,s.unit,s.status])]));toast('Sensordaten exportiert.');}
  if(tool==='export-preferences'){downloadText('idrac-browser-sicherung.json',JSON.stringify({format:'idrac-browser-v1',exportedAt:new Date().toISOString(),appearance,accent,motion,layout,limits,favorites:[...favorites],notes},null,2),'application/json');toast('Browser-Einstellungen und Notizen gesichert.');}
- if(tool==='refresh')refresh();
+ if(tool==='refresh')refreshCurrent();
+ if(tool==='retry-status')refresh();
  if(tool==='fullscreen'){try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('Vollbild nutzt du auf diesem Gerät über „Zum Home-Bildschirm“.');}catch{toast('Vollbild ist in diesem Browser nicht verfügbar.');}}
 }
-function openSearch(){if(!ready)return;$('command-search').value='';commandIndex=0;renderCommands();$('search-dialog').showModal();$('command-search').focus();}
+function openSearch(){if(!ready)return;$('command-search').value='';commandIndex=0;renderCommands();$('search-dialog').showModal();$('command-search').focus();if(!data)refresh(false);}
 function renderCommands(){
  const query=$('command-search').value.trim().toLowerCase();
  const all=[...Object.entries(pages).map(([key,p])=>({label:p[2],detail:p[1],kind:'page',key,icon:key==='monitor'?'pulse':key==='proxmox'?'layers':'grid'})),...(pve()?.guests||[]).map(g=>({label:g.name||'Gast '+g.vmid,detail:`${g.type==='qemu'?'VM':'LXC'} ${g.vmid} · ${g.node} · ${g.status}`,kind:'guest',key:guestKey(g),icon:g.type==='qemu'?'layers':'terminal'})),...[['refresh','Status aktualisieren','Neue Daten anfragen','refresh'],['pause',paused?'Live-Abfrage fortsetzen':'Live-Abfrage pausieren','Automatische Aktualisierung umschalten','pause'],['alerts','Hinweiszentrum','Verbindungen und Schwellenwerte prüfen','bell'],['export-history','Verlauf exportieren','Messwerte als CSV herunterladen','download'],['fullscreen','Vollbild','Mehr Platz für deinen Workspace','expand']].map(([key,label,detail,ico])=>({key,label,detail,kind:'tool',icon:ico}))];
  commandEntries=all.filter(e=>(e.label+' '+e.detail).toLowerCase().includes(query)).slice(0,24);commandIndex=Math.max(0,Math.min(commandIndex,commandEntries.length-1));
  $('command-results').innerHTML=commandEntries.map((e,i)=>`<button class="command-result ${i===commandIndex?'is-active':''}" data-command="${i}" id="command-${i}">${icon(e.icon)}<span><strong>${esc(e.label)}</strong><small>${esc(e.detail)}</small></span>${icon('arrow')}</button>`).join('')||empty('Kein Treffer','Probiere einen Namen, eine VM-ID oder „Export“.');
+ if(!data)$('command-results').insertAdjacentHTML('beforeend',`<p class="settings-note search-state">${statusError?esc(statusError):'Gastnamen werden hier geladen. Seiten und Werkzeuge kannst du schon öffnen.'}</p>`);
 }
 function executeCommand(index){const entry=commandEntries[index];if(!entry)return;$('search-dialog').close();if(entry.kind==='page')navigate(entry.key);if(entry.kind==='guest')openGuest(entry.key);if(entry.kind==='tool')runTool(entry.key);}
 $('open-search').addEventListener('click',openSearch);$('open-alerts').addEventListener('click',openAlerts);
@@ -389,6 +421,25 @@ async function copyAddress(value,button){
  catch{const address=button.previousElementSibling;if(address){const selection=window.getSelection(),range=document.createRange();range.selectNodeContents(address);selection.removeAllRanges();selection.addRange(range);}toast('Adresse markiert. Über das Browsermenü kopieren.');}
 }
 function exportEnergyCSV(){if(!energyReport){toast('Zuerst das Energiejournal laden.');return;}const number=v=>Number.isFinite(v)?v.toFixed(6).replace('.',','):'';downloadText('idrac-verbrauch-'+energyReport.range.from+'-'+energyReport.range.to+'.csv',csv([['Tag ('+energyReport.timeZone+')','Verbrauch (kWh)','Erfasste Kosten (EUR)','Messzeit (h)','Messabdeckung (%)','Mit aktiven Gästen (kWh)','Ohne aktive Gäste (kWh)','Aktivität unbekannt (kWh)'],...energyReport.days.map(d=>[d.day,d.seconds?number(d.kwh):'',d.costedSeconds?number(d.cost):'',number(d.seconds/3600),number(d.coverage*100),number(d.activeKwh),number(d.idleKwh),number(d.unknownKwh)])]));toast('Verbrauchsliste exportiert.');}
+function homeMenu(){
+ return `<section class="home-welcome optical-card" data-reflection="center"><div class="home-orbit" aria-hidden="true"><span></span><span></span><span></span></div><div class="eyebrow">DEIN PRIVATER WORKSPACE</div><h1>Ein Ort.<br><span>Alles unter Kontrolle.</span></h1><p>Wähle einen Bereich. Deine Werkzeuge und Daten warten dort auf dich.</p><div class="home-device">${icon('server')}<span>PowerEdge R720</span><span class="home-dot"></span><span>iDRAC & Proxmox</span></div></section><div class="home-categories" aria-label="Hauptbereiche">${[['overview','server','Server','Hardware, Power & Live-Monitoring','01'],['proxmox','layers','Dienste','VMs, Container & Web-Konsolen','02'],['energy','bolt','Energie','Verbrauch, Kosten & Messprotokoll','03']].map(([route,ico,title,desc,n])=>`<button class="home-category" data-tab="${route}"><div class="home-category-top"><span class="home-category-icon">${icon(ico)}</span><span class="home-category-number">${n}</span></div><h3>${title}</h3><p>${desc}</p><span class="home-category-open">Öffnen ${icon('arrow')}</span></button>`).join('')}</div><div class="home-workspace"><div><div class="eyebrow">DEIN WORKSPACE</div><h3>Alles Weitere. Gleich hier.</h3></div><div class="home-shortcuts">${[['monitor','pulse','Monitor','Ressourcen im Verlauf'],['activity','clock','Aktivitäten','Änderungen & Protokoll'],['settings','settings','Einstellungen','Verbindungen & Darstellung']].map(([route,ico,title,note])=>`<button data-tab="${route}">${icon(ico)}<span><strong>${title}</strong><small>${note}</small></span>${icon('arrow')}</button>`).join('')}</div></div><p class="home-footnote">${icon('shield')}Zugangsdaten und Energieaufzeichnung bleiben auf deinem Mac.</p>`;
+}
+function categoryLoading(label='Gerätedaten'){
+ return `<article class="panel category-loader" role="status" aria-live="polite" aria-busy="${fetching}"><div class="category-loader-heading"><span class="category-loader-symbol">${icon('server')}</span><div><h2>${statusError?'Daten momentan nicht verfügbar':label+' werden geladen'}</h2><p>${statusError?esc(statusError):'Dieser Bereich wird vorbereitet. Du kannst jederzeit weiter navigieren.'}</p></div></div>${statusError?`<button class="button small secondary" data-tool="retry-status" ${fetching?'disabled':''}>${fetching?'Wird erneut versucht …':'Erneut versuchen'}</button>`:'<div class="category-skeletons" aria-hidden="true"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>'}</article>`;
+}
+function sectionTabs(){
+ const group=routeGroups[tab],routes=group==='server'?[['overview','Übersicht'],['hardware','Hardware'],['monitor','Monitor']]:group==='home'&&tab!=='home'?[['home','Home'],['activity','Aktivitäten'],['settings','Einstellungen']]:[];
+ $('section-tabs').hidden=!routes.length;
+ $('section-tabs').innerHTML=routes.map(([route,label])=>`<button class="section-tab ${tab===route?'active':''}" data-tab="${route}" aria-pressed="${tab===route}">${label}</button>`).join('');
+}
+function statusStale(){return !data||Date.now()-data.timestamp>Math.max(config?.poll||15,config?.energy?.poll||30)*2500;}
+function refreshCurrent(force=true){
+ if(needsStatus(tab))return refresh(force);
+ if(tab==='energy')return loadEnergy();
+ if($('alerts-dialog').open||$('search-dialog').open)return refresh(force);
+ return Promise.resolve();
+}
+
 function energyTeaser(){const e=data.energy;return `<button class="energy-teaser" data-tab="energy"><span class="energy-teaser-icon">${icon('bolt')}</span><span><strong>Energiejournal</strong><small>${e?.ok?'Zeichnet automatisch auf · auch bei geschlossener Website':'Aufzeichnung und Verfügbarkeit ansehen'}</small></span><span class="energy-teaser-value">${e?.ok?new Intl.NumberFormat('de-DE',{maximumFractionDigits:3}).format(e.kwh)+' kWh':''}<small>heute</small></span>${icon('arrow')}</button>`;}
 async function loadEnergy(renderAfter=true){
  if(!config||energyBusy)return;
@@ -401,7 +452,7 @@ async function loadEnergy(renderAfter=true){
  finally{if(request===energyRequest){energyBusy=false;if(renderAfter&&ready&&tab==='energy')render();}}
 }
 function reloadEnergy(clear=false){energyRequest++;energyBusy=false;if(clear)energyReport=null;loadEnergy();render();}
-function designPanel(){return `<article class="panel spaced design-panel optical-card" data-reflection="center"><div class="design-preview" aria-hidden="true"><div class="design-lens"></div><span class="design-dot"></span></div><div class="design-controls"><div class="eyebrow">DEIN LOOK</div><h2>Ein bisschen Magie. Ganz dein Stil.</h2><p class="settings-note">Lichtkanten, sanfte Reflexionen und ein Akzent, der zu dir passt.</p><div class="accent-options" aria-label="Lichtakzent">${[['mint','Mint'],['ice','Eisblau'],['amber','Champagner']].map(([v,label])=>`<button class="accent-chip ${accent===v?'active':''}" data-accent="${v}" aria-pressed="${accent===v}"><span class="accent-dot ${v}"></span>${label}</button>`).join('')}</div><label class="motion-control">Bewegung<select id="motion-select" aria-label="Glasbewegungen"><option value="ambient" ${motion==='ambient'?'selected':''}>Sanft lebendig</option><option value="quiet" ${motion==='quiet'?'selected':''}>Ruhig</option></select></label></div></article>`;}
+function designPanel(){return `<article class="panel spaced design-panel optical-card" data-reflection="center"><div class="design-preview" aria-hidden="true"><div class="design-lens"></div><span class="design-dot"></span></div><div class="design-controls"><div class="eyebrow">DEIN LOOK</div><h2>Schwarz. Weiß. Dein Glas.</h2><p class="settings-note">Lichtkanten, sanfte Reflexionen und eine Glasnuance, die zu dir passt.</p><div class="accent-options" aria-label="Lichtakzent">${[['mint','Graphit'],['ice','Silber'],['amber','Platin']].map(([v,label])=>`<button class="accent-chip ${accent===v?'active':''}" data-accent="${v}" aria-pressed="${accent===v}"><span class="accent-dot ${v}"></span>${label}</button>`).join('')}</div><label class="motion-control">Bewegung<select id="motion-select" aria-label="Glasbewegungen"><option value="ambient" ${motion==='ambient'?'selected':''}>Sanft lebendig</option><option value="quiet" ${motion==='quiet'?'selected':''}>Ruhig</option></select></label></div></article>`;}
 function drawEnergyChart(){
  const canvas=$('energy-chart');if(!canvas||!energyReport)return;
  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;if(!w||!h)return;
@@ -409,21 +460,21 @@ function drawEnergyChart(){
  const rows=energyReport.chart,left=43,right=w-10,top=20,bottom=h-32;
  const value=p=>energyMetric==='watts'?(p.seconds?p.kwh*3600000/p.seconds:null):energyMetric==='cost'?(p.costedSeconds?p.cost:null):(p.seconds?p.kwh:null);
  const values=rows.map(value),valid=values.filter(Number.isFinite),max=Math.max(.000001,...valid)*1.18;
- ctx.font='10px -apple-system, sans-serif';ctx.fillStyle='#94a6b2';ctx.strokeStyle='#e7f6ff12';
+ ctx.font='10px -apple-system, sans-serif';ctx.fillStyle='#a6a6a6';ctx.strokeStyle='#ffffff12';
  [0,.5,1].forEach(t=>{const y=bottom-t*(bottom-top);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillText(new Intl.NumberFormat('de-DE',{maximumFractionDigits:max<.1?4:2}).format(max*t),0,y+3);});
- if(!valid.length){ctx.fillStyle='#afc0cc';ctx.fillText(energyMetric==='cost'?'Strompreis festlegen, um Kosten aufzuzeichnen.':'Die ersten Messintervalle erscheinen hier automatisch.',left+8,h/2);return;}
- const slot=(right-left)/Math.max(1,rows.length),bar=Math.min(44,slot*.67),color=getComputedStyle(document.documentElement).getPropertyValue('--energy-accent').trim()||'#b9e4ce';
+ if(!valid.length){ctx.fillStyle='#bcbcbc';ctx.fillText(energyMetric==='cost'?'Strompreis festlegen, um Kosten aufzuzeichnen.':'Die ersten Messintervalle erscheinen hier automatisch.',left+8,h/2);return;}
+ const slot=(right-left)/Math.max(1,rows.length),bar=Math.min(44,slot*.67),color=getComputedStyle(document.documentElement).getPropertyValue('--energy-accent').trim()||'#e0e0e0';
  values.forEach((v,i)=>{const x=left+i*slot+(slot-bar)/2;
-  if(v===null){ctx.strokeStyle='#879eaf45';ctx.strokeRect(x,bottom-3,Math.max(2,bar),3);return;}
+  if(v===null){ctx.strokeStyle='#99999945';ctx.strokeRect(x,bottom-3,Math.max(2,bar),3);return;}
   const height=Math.max(2,v/max*(bottom-top)),gradient=ctx.createLinearGradient(0,bottom-height,0,bottom);gradient.addColorStop(0,color);gradient.addColorStop(1,color+'38');ctx.fillStyle=gradient;
   ctx.beginPath();ctx.roundRect(x,bottom-height,bar,height,[Math.min(6,bar/3),Math.min(6,bar/3),0,0]);ctx.fill();
-  if(rows.length<10||i%Math.ceil(rows.length/8)===0){ctx.fillStyle='#91a5b4';ctx.textAlign='center';const label=rows[i].label;ctx.fillText(energyReport.range.kind==='today'?label.slice(0,5):label.length===7?label.slice(5,7)+'.'+label.slice(2,4):label.slice(8,10)+'.'+label.slice(5,7),left+i*slot+slot/2,h-8);ctx.textAlign='left';}
+  if(rows.length<10||i%Math.ceil(rows.length/8)===0){ctx.fillStyle='#a5a5a5';ctx.textAlign='center';const label=rows[i].label;ctx.fillText(energyReport.range.kind==='today'?label.slice(0,5):label.length===7?label.slice(5,7)+'.'+label.slice(2,4):label.slice(8,10)+'.'+label.slice(5,7),left+i*slot+slot/2,h-8);ctx.textAlign='left';}
  });
  const show=index=>{index=Math.max(0,Math.min(rows.length-1,index));energyHover=index;const p=rows[index],v=value(p),unit=energyMetric==='kwh'?'kWh':energyMetric==='cost'?'€':'W';$('energy-chart-readout').textContent=p.label+' · '+(v===null?'Keine erfassten Werte':new Intl.NumberFormat('de-DE',{maximumFractionDigits:4}).format(v)+' '+unit)+' · '+new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}).format(p.seconds/3600)+' h Messzeit';};
  canvas.onpointermove=e=>{const x=e.clientX-canvas.getBoundingClientRect().left;show(Math.floor((x-left)/slot));};
  canvas.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(energyHover+(e.key==='ArrowRight'?1:-1));}};
 }
-$('open-more').addEventListener('click',()=>{if(ready)$('more-dialog').showModal();});
+
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.dataset.energyRange){energyRange=b.dataset.energyRange;energyRows=31;reloadEnergy(true);}

@@ -1,28 +1,40 @@
-# Validierung · v0.5
+# Validierung · v0.6
 
 Stand: 16.10.2026. Lokal auf macOS mit Node.js v25.2.1 geprüft; Projektvorgabe Node.js >=22.
 
-`npm run check`: erfolgreich. `npm test`: **36 bestanden, 0 fehlgeschlagen**.
+`npm run check`: erfolgreich. `npm test`: **41 bestanden, 0 fehlgeschlagen**.
 
-Die bestehenden Prüfungen für LAN/CIDR, Host/Origin, CSRF, Aktionsbestätigung, Audit, feste IPMI-Befehle, TLS/Secrets, Gastdaten, Startbildschirm, Exporte und Browser-Einstellungen bleiben enthalten.
+## Automatisierte Prüfungen
 
-Neue Tests: Trapezberechnung zu kWh; echte Nullwerte; Aktivitätszuordnung; fehlende Werte und lange Lücken; kein Überbrücken von Neustarts; Tarifwechsel innerhalb eines Intervalls; historische Kosten; lokale Tagesgrenzen und 23-/25-Stunden-Tage; doppelte Stunden; halbstündige Zeitzone; Journal-Nachlesen nach Absturz; abgebrochenes Journalende; beschädigter Haupt-Checkpoint; Schreibschutz, mehrere Schreiber, Uhr-Rücklauf und Schreibfehler; Erhalt der Tagesaggregate in beiden Checkpoints bei Rohjournal-Bereinigung; automatisches Sammeln ohne Browser-/HTTP-Aufruf; geschützter Tarif-Endpunkt, JSON-Auswertung und private Datenpfade; Auswahl des benannten Gesamtleistungssensors.
+Die bestehenden Prüfungen für LAN/CIDR, Host/Origin, CSRF, Aktionsbestätigung, Audit, feste IPMI-Befehle, TLS/Secrets, Gastdetails, Exporte und Browser-Sicherungen bleiben enthalten. Der komplette Energie-Testumfang läuft weiter: Trapezberechnung zu kWh, echte Nullwerte, Aktivitätszuordnung, Messlücken/Neustarts, Tarifwechsel, lokale Tagesgrenzen, Sommer-/Winterzeit, Journal-Wiederherstellung, Schreibfehler, Sperren und automatischer Sammler ohne Browser.
+
+Neue bzw. angepasste Prüfungen bestätigen:
+
+- Der einmalige Start wartet auf Konfiguration und Oberflächen-Assets, niemals auf einen Geräte-Statusaufruf. Fehler sind wiederholbar.
+- Genau vier Hauptkategorien und eine Zuordnung aller bisherigen Funktionsbereiche.
+- Home und Einstellungen benötigen keinen Gerätedatensatz; das Energiejournal lädt unabhängig davon.
+- Direkte VM-/LXC-Links werden validiert. Ungültige Ziele fallen auf Home zurück.
+- Gleichzeitige Anfragen werden zusammengeführt; frische Werte werden geteilt und erfolgreiche Werte bei fehlgeschlagenem Refresh behalten.
+- Unvollständige Statusantworten ersetzen keine validierten Steuerungsdaten.
+- Alle Browser-Module einschließlich navigation.mjs werden mit JavaScript-MIME ausgeliefert.
 
 ## Browserprüfung
 
-- Energieansicht, Monate, sieben Tage, Heute, freie Datumsbereiche und Diagrammwechsel zwischen kWh, Kosten und mittlerer Leistung geprüft.
-- Arbeitspreis auf 0,42 €/kWh geändert. Nach Beenden/Neustarten des Node-Servers waren Preis, Tagesaggregate und Journal vorhanden.
-- CSV über die Website heruntergeladen: Tagesanzahl, Einheiten und deutsches Dezimalformat geprüft.
-- Champagner-Lichtakzent und ruhige Bewegung gespeichert und nach Neuladen wiedergefunden; Linsenanimation war deaktiviert. Danach Standarddarstellung wiederhergestellt.
-- Mobile Mehr-Navigation zu Hardware, Aktivitäten und Verbindungen/Look geprüft. Bestehende Bereiche bleiben erreichbar.
-- Breiten 320, 390, 768 und 1280 Pixel: kein horizontales Dokument-Überlaufen in den geprüften Ansichten. Breite Tabellen scrollen innerhalb ihrer eigenen Fläche.
-- Nach Backend-Neustart stand die Sensorquelle Pwr Consumption an der Leistung. Keine JavaScript-Fehler im abschließenden Browserprotokoll.
-- Desktop-, Verlaufs- und Handy-Vorschauen gesichert, temporäre Browseransicht geschlossen und Größenüberschreibung zurückgesetzt.
+- Home, Serverübersicht, Hardware, Monitor, Dienste, Aktivitäten, Einstellungen und Energie im Demo-Modus geöffnet. VM-Konfiguration und Konsolenlinks bleiben erreichbar. Neustart einer simulierten VM öffnet die unveränderte Bestätigung mit Zielnummer; ohne Bestätigung erfolgt keine Aktion.
+- Vier feste Dock-Schaltflächen auf Mac, iPad und Handy. Höhe 76 px, Abstand 12 px bei 390 px Breite, mobile Kachelradien 15 px. Unterbereiche bleiben innerhalb der aktuellen Kategorie erreichbar.
+- Breiten 320, 390, 768 und 1280 px: kein horizontales Dokument-Überlaufen in den geprüften Ansichten. Breite Tabellen behalten ihre eigenen Scrollflächen.
+- Neutrale Glasnuancen, ruhige Bewegung und deckende Darstellung umgeschaltet; anschließend Silber und Liquid Glass wiederhergestellt. Alte Browser-Einstellungen bleiben einlesbar.
+- Separate lokale Testinstanz mit neun Sekunden verzögerter Statusantwort: Home benötigt nur Bootstrap/Assets; das Energiejournal lädt ohne Geräte-Status. Während einer Geräteabfrage bleibt Home sofort erreichbar. Kein zweiter Vollbild-Lader und keine animierte oder beschäftigte Dock-Schaltfläche.
+- Direkten Gastlink vor Ende seiner Abfrage verlassen: verspätete Antwort lässt Home geöffnet und öffnet keinen Gastdialog.
+- Künstlicher HTTP-Fehler: Meldung und Wiederholung erscheinen im betroffenen Inhaltsbereich. Navigation bleibt verfügbar. Nach Wiederherstellung der Antwort werden die Daten angezeigt.
+- Keine JavaScript-Fehler im abschließenden Protokoll der normalen Demo. Desktop- und Handy-Vorschauen gespeichert.
 
 ## Paketprüfung und Grenzen
 
-ZIP enthält ausschließlich Quellcode, Beispielkonfiguration, Icons, Startskripte, Tests und Dokumentation. Keine echte .env, CA-/Secret-Dateien, Betriebslogs, Energieaufzeichnungen, Lock-Dateien, node_modules oder Test-Downloads. Archivintegrität erfolgreich geprüft. Das frisch entpackte ZIP startete auf einem separaten Port ohne Paketinstallation. Im echten Betriebsmodus waren weder Demo-Verbrauchsdaten noch ein Beispielpreis vorhanden. HTML, Module und Energie-API lieferten erwartete Antworten; private Datenpfade blieben gesperrt.
+Das ZIP enthält ausschließlich Quellcode, Beispielkonfiguration, Icons, Startskripte, Tests und Dokumentation. Keine echte .env, CA-/Secret-Dateien, Betriebslogs, Energieaufzeichnungen, Lock-Dateien, node_modules oder Testhilfsserver. .env.example ist gegenüber v0.5 unverändert. Vorhandene data/energy-Daten und Tarife bleiben kompatibel; vor dem Umstieg den alten Server sauber beenden und den Datenordner übernehmen.
+
+Das frisch entpackte ZIP startete im echten Betriebsmodus auf einem separaten Port ohne Paketinstallation. HTML, vier Kategorien und alle Browser-Module wurden erfolgreich abgerufen; private Dateien blieben gesperrt. Ohne konfigurierte Geräte waren kein Beispieltarif und keine Demo-Verbrauchswerte vorhanden, fehlende Sensorwerte wurden als Lücken behandelt. Syntaxprüfung und alle 41 Tests bestanden auch aus dem frisch entpackten Paket. Archivintegrität und ausführbare Startskripte wurden geprüft.
 
 Alle Gerätewerte und Power-Aktionen wurden simuliert. Echte Erreichbarkeit, Sensorumfang, Zertifikate und Rechte müssen mit deiner vorhandenen Konfiguration bestätigt werden. Responsive Browsergrößen ersetzen keine Prüfung auf physischen Apple-Geräten.
 
-Die Energieanzeige integriert IPMI-Leistungswerte und ersetzt keinen externen Stromzähler. Verbrauch wird nicht präzise auf einzelne VMs verteilt. Aufzeichnung benötigt einen aktiven Mac und Node-Server. Fehlende Zeiten bleiben Messlücken; bisherige LAN-/VPN-Grenzen gelten weiter.
+Die automatische Aufzeichnung und LAN-/VPN-Schutzmechanismen wurden nicht geändert. Verbrauch benötigt einen laufenden Mac und Node-Server; fehlende Zeiten bleiben Messlücken. IPMI-Werte ersetzen keinen externen Stromzähler.

@@ -6,21 +6,17 @@ import {selectPower,sampleSnapshot} from '../server/telemetry.mjs';
 const config={poll:15,csrf:'fixture'};
 const snapshot={timestamp:1000,history:[],idrac:{ok:true,data:{power:'on',sensors:[],warnings:[]}},proxmox:{ok:true,data:{nodes:[],guests:[],storage:[]}}};
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
-test('startup cannot finish before assets and the initial snapshot have both settled',async()=>{
- const assets=deferred(),status=deferred(),phases=[];let loaded=false,statusCalled=false;
- const load=loadInitialState({bootstrap:async()=>config,assets:()=>assets.promise,status:()=>{statusCalled=true;return status.promise;},phase:p=>phases.push(p)}).then(r=>{loaded=true;return r;});
- await Promise.resolve();await Promise.resolve();assert.equal(loaded,false);assert.equal(statusCalled,false);
- assets.resolve();await new Promise(r=>setImmediate(r));assert.equal(statusCalled,true);assert.equal(loaded,false);
- status.resolve(snapshot);assert.equal((await load).data,snapshot);assert.deepEqual(phases,['connect','devices','ready']);
+test('one-time startup waits for interface assets but never waits for device data',async()=>{
+ const assets=deferred(),phases=[];let ready=false,statusCalls=0;
+ const load=loadInitialState({bootstrap:async()=>config,assets:()=>assets.promise,status:()=>{statusCalls++;return new Promise(()=>{});},phase:p=>phases.push(p)}).then(result=>{ready=true;return result;});
+ await new Promise(r=>setImmediate(r));assert.equal(ready,false);assert.equal(statusCalls,0);
+ assets.resolve();assert.equal((await load).config,config);assert.equal(ready,true);assert.equal(statusCalls,0);assert.deepEqual(phases,['connect','interface','ready']);
 });
-test('startup accepts settled integration failure but rejects missing or broken backend replies; retry succeeds',async()=>{
- const partial={...snapshot,idrac:{ok:false,error:'Offline',data:null}};
- assert.equal((await loadInitialState({bootstrap:async()=>config,status:async()=>partial})).data.idrac.ok,false);
- await assert.rejects(loadInitialState({bootstrap:async()=>{throw new Error('Backend offline');},status:async()=>snapshot}),/Backend offline/);
- await assert.rejects(loadInitialState({bootstrap:async()=>config,status:async()=>({})}),/Statusantwort/);
- await assert.rejects(loadInitialState({bootstrap:async()=>({}),status:async()=>snapshot}),/Startkonfiguration/);
- await assert.rejects(loadInitialState({bootstrap:async()=>config,status:async()=>snapshot,assets:async()=>{throw new Error('Logo unavailable');}}),/Logo unavailable/);
- assert.equal((await loadInitialState({bootstrap:async()=>config,status:async()=>snapshot})).data,snapshot);
+test('startup handles configuration and asset failure and supports a clean retry',async()=>{
+ await assert.rejects(loadInitialState({bootstrap:async()=>{throw new Error('Backend offline');}}),/Backend offline/);
+ await assert.rejects(loadInitialState({bootstrap:async()=>({})}),/Startkonfiguration/);
+ await assert.rejects(loadInitialState({bootstrap:async()=>config,assets:async()=>{throw new Error('Logo unavailable');}}),/Logo unavailable/);
+ assert.equal((await loadInitialState({bootstrap:async()=>config})).config,config);
 });
 test('telemetry weights CPU across nodes and preserves zero versus unavailable readings',()=>{
  const pve={ok:true,data:{nodes:[{cpu:.5,maxcpu:4,mem:10,maxmem:20},{cpu:.1,maxcpu:12,mem:40,maxmem:80}],guests:[{status:'running'},{status:'stopped'}]}};

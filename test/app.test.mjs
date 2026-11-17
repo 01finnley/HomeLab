@@ -192,10 +192,10 @@ test('manifest and all app icons are served with correct MIME and every declared
 });
 
 test('startup is present in first HTML, shell starts hidden and every client module has JavaScript MIME',async()=>{
- for(const filename of ['index.html','boot.js','app.js','startup.mjs','insights.mjs'])fs.copyFileSync(new URL('../public/'+filename,import.meta.url),path.join(root,'public',filename));
+ for(const filename of ['index.html','boot.js','app.js','startup.mjs','insights.mjs','navigation.mjs'])fs.copyFileSync(new URL('../public/'+filename,import.meta.url),path.join(root,'public',filename));
  const f=await fixture();
  try{
   const html=await (await fetch(f.base)).text();assert.match(html,/id="startup"/);assert.match(html,/id="app-shell" hidden inert/);assert.match(html,/src="\/boot.js" type="module"/);
-  for(const route of ['/boot.js','/app.js','/startup.mjs','/insights.mjs']){const res=await fetch(f.base+route);assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/text\/javascript/);}
+  for(const route of ['/boot.js','/app.js','/startup.mjs','/insights.mjs','/navigation.mjs']){const res=await fetch(f.base+route);assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/text\/javascript/);}
  }finally{await f.close();}
 });

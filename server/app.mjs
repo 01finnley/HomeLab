@@ -8,7 +8,7 @@ import {seedDemoEnergy} from './energy-demo.mjs';
 import {EnergyStore} from './energy.mjs';
 import {sampleSnapshot} from './telemetry.mjs';
 import {guestIdentity} from './guest.mjs';
-const PUBLIC_FILES = new Map([['/','index.html'],['/boot.js','boot.js'],['/app.js','app.js'],['/startup.mjs','startup.mjs'],['/insights.mjs','insights.mjs'],['/energy-ui.mjs','energy-ui.mjs'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
+const PUBLIC_FILES = new Map([['/','index.html'],['/boot.js','boot.js'],['/app.js','app.js'],['/startup.mjs','startup.mjs'],['/navigation.mjs','navigation.mjs'],['/insights.mjs','insights.mjs'],['/energy-ui.mjs','energy-ui.mjs'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
 export function createApp(c, providers, {automatic=true}={}) {
   let energy=null,energyFailure=null,disposed=false,monitorTimer=null;
   try{energy=new EnergyStore({directory:c.energyDirectory,timeZone:c.energyZone,poll:Math.max(c.poll,c.energyPoll),retention:c.energyRetention});if(c.demo)seedDemoEnergy(energy);}catch(err){energy?.close();energy=null;energyFailure=err.code?'Energiespeicher nicht verfügbar. Datenordner und Schreibrechte prüfen.':err.message;}
@@ -91,7 +91,7 @@ export function createApp(c, providers, {automatic=true}={}) {
         const file=PUBLIC_FILES.get(route), content=fs.readFileSync(path.join(c.root,'public',file));
         res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':/\.m?js$/.test(file)?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webmanifest')?'application/manifest+json':'image/svg+xml'});res.end(content);return;
       }
-      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.5.0',energy:energyMeta(),services:c.services||[],requestTimeout:c.timeout*4+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
+      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.6.0',energy:energyMeta(),services:c.services||[],requestTimeout:c.timeout*4+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
       if(req.method==='GET'&&route==='/api/status')return send(res,200,await status());
 
       if(req.method==='GET'&&['/api/energy','/api/energy/export'].includes(route)){
@@ -123,7 +123,7 @@ export function createApp(c, providers, {automatic=true}={}) {
       if(req.method==='GET'&&route==='/api/diagnostics'){
         const snapshot=await status();
         res.setHeader('Content-Disposition','attachment; filename="idrac-diagnostics.json"');
-        return send(res,200,{version:'0.5.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
+        return send(res,200,{version:'0.6.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
       }
       if(req.method==='GET'&&route==='/api/audit'){
         const lines=fs.existsSync(auditFile)?fs.readFileSync(auditFile,'utf8').trim().split('\n').filter(Boolean).slice(-40).map(x=>JSON.parse(x)):[];
