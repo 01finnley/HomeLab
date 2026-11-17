@@ -6,3 +6,4 @@ logs/
 .DS_Store
 certs/
 services.json
+data/

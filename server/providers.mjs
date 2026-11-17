@@ -48,7 +48,7 @@ export function realProviders(c, { runFile = execFile, request = https.request }
       const power = /is on\b/i.test(rawPower) ? 'on' : /is off\b/i.test(rawPower) ? 'off' : 'unknown';
       const data = {power, sensors:[], events:[], details:'', warnings:[]};
       for (const [key,args] of [['sensors',['sensor','list']],['events',['sel','elist','last','20']],['details',['mc','info']]]) {
-        try { const result = await ipmi(args); data[key] = key==='sensors' ? parseSensors(result) : key==='events' ? result.split('\n').filter(Boolean) : result; }
+        try { const result = await ipmi(args); if(key==='sensors')data.sampledAt=Date.now(); data[key] = key==='sensors' ? parseSensors(result) : key==='events' ? result.split('\n').filter(Boolean) : result; }
         catch (err) { data.warnings.push(`${key}: ${err.message}`); }
       }
       return data;
@@ -93,7 +93,7 @@ export function demoProviders() {
   let power='on';
   const guests=[{vmid:100,node:'pve',type:'qemu',name:'Home Assistant',status:'running',cpu:.04,maxcpu:4,mem:2.2e9,maxmem:4*1024**3,uptime:345600},{vmid:101,node:'pve',type:'qemu',name:'Ubuntu Server',status:'running',cpu:.14,maxcpu:4,mem:5.1e9,maxmem:8*1024**3,uptime:127000},{vmid:200,node:'pve',type:'lxc',name:'AdGuard Home',status:'running',cpu:.02,maxcpu:2,mem:.3e9,maxmem:1024**3,uptime:240000},{vmid:201,node:'pve',type:'lxc',name:'Media Services',status:'stopped',cpu:0,maxcpu:4,mem:0,maxmem:4*1024**3,uptime:0}];
   return {
-    async idrac(){return {power,sensors:parseSensors('Inlet Temp | 24 | degrees C | ok\nExhaust Temp | 38 | degrees C | ok\nCPU1 Temp | 45 | degrees C | ok\nCPU2 Temp | 43 | degrees C | ok\nFan1 RPM | 3120 | RPM | ok\nFan2 RPM | 3240 | RPM | ok\nFan3 RPM | 3120 | RPM | ok\nFan4 RPM | 3240 | RPM | ok\nPwr Consumption | 142 | Watts | ok\nPS1 Status | 0x1 | discrete | ok\nPS2 Status | 0x1 | discrete | ok'),events:['DEMO • System boot completed','DEMO • Power supply redundancy restored','DEMO • System event log initialized'],details:'Device ID : 32\nFirmware Revision : 2.65\nManufacturer Name : Dell Inc.',warnings:[]};},
+    async idrac(){return {power,sampledAt:Date.now(),sensors:parseSensors('Inlet Temp | 24 | degrees C | ok\nExhaust Temp | 38 | degrees C | ok\nCPU1 Temp | 45 | degrees C | ok\nCPU2 Temp | 43 | degrees C | ok\nFan1 RPM | 3120 | RPM | ok\nFan2 RPM | 3240 | RPM | ok\nFan3 RPM | 3120 | RPM | ok\nFan4 RPM | 3240 | RPM | ok\nPwr Consumption | 142 | Watts | ok\nPS1 Status | 0x1 | discrete | ok\nPS2 Status | 0x1 | discrete | ok'),events:['DEMO • System boot completed','DEMO • Power supply redundancy restored','DEMO • System event log initialized'],details:'Device ID : 32\nFirmware Revision : 2.65\nManufacturer Name : Dell Inc.',warnings:[]};},
     async proxmox(){return {nodes:[{node:'pve',status:power==='on'?'online':'offline',cpu:.18,maxcpu:32,mem:19.8e9,maxmem:68.7e9,uptime:386520}],guests:guests.map(g=>({...g})),storage:[{storage:'local-lvm',node:'pve',status:'available',disk:182e9,maxdisk:960e9}],nodeDetails:[{node:'pve',pveversion:'pve-manager/8.x (Demo)',loadavg:['1.82','1.64','1.41']}]};},
 
     async guest({node,type,vmid}){

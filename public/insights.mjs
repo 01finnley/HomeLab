@@ -48,5 +48,5 @@ export function browserBackup(raw){
  const keyPattern=/^[A-Za-z0-9._-]+\/(qemu|lxc)\/\d+$/;
  const notes={};
  for(const [key,note] of Object.entries(raw.notes).slice(0,300))if(keyPattern.test(key)&&typeof note?.text==='string')notes[key]={text:note.text.slice(0,4000),updated:typeof note.updated==='string'?note.updated:''};
- return {limits:preferences(raw.limits),notes,favorites:raw.favorites.filter(k=>typeof k==='string'&&keyPattern.test(k)).slice(0,300),appearance:raw.appearance==='solid'?'solid':'glass',layout:raw.layout==='list'?'list':'grid'};
+ return {accent:['mint','ice','amber'].includes(raw.accent)?raw.accent:'mint',motion:raw.motion==='quiet'?'quiet':'ambient',limits:preferences(raw.limits),notes,favorites:raw.favorites.filter(k=>typeof k==='string'&&keyPattern.test(k)).slice(0,300),appearance:raw.appearance==='solid'?'solid':'glass',layout:raw.layout==='list'?'list':'grid'};
 }

@@ -63,8 +63,10 @@ export function makeConfig(env = {}, root = process.cwd(), demo = false) {
   if (!allowedIP(pveURL.hostname, ['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','127.0.0.0/8','100.64.0.0/10'])) throw new Error('PVE_URL muss eine private IPv4-Adresse verwenden.');
   const tokenID = env.PVE_TOKEN_ID || '';
   if (tokenID && !/^[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+![A-Za-z0-9_.-]+$/.test(tokenID)) throw new Error('PVE_TOKEN_ID muss USER@REALM!TOKEN heißen.');
+  const energyZone=env.ENERGY_TIMEZONE||'Europe/Berlin';
+  try{new Intl.DateTimeFormat('en',{timeZone:energyZone}).format();}catch{throw new Error('ENERGY_TIMEZONE muss eine gültige IANA-Zeitzone sein.');}
   const services=demo ? [{vmid:100,label:'Home Assistant',url:'http://10.0.10.110:8123/'},{vmid:200,label:'AdGuard Home',url:'http://10.0.10.112/'}] : readServices(env.SERVICES_FILE,root);
-  return { services, root, demo, bind, port, hosts, cidrs, idracHost, idracUser: env.IDRAC_USER || 'root',
+  return { energyZone,energyPoll:number('ENERGY_POLL_SECONDS',30,5,300),energyRetention:number('ENERGY_RETENTION_DAYS',90,7,365),energyDirectory:path.resolve(root,demo?'data/demo-energy':env.ENERGY_DATA_DIR||'data/energy'),services, root, demo, bind, port, hosts, cidrs, idracHost, idracUser: env.IDRAC_USER || 'root',
     idracPassword: demo ? '' : secret(env,'IDRAC_PASSWORD',root), ipmitool: env.IPMITOOL_PATH || '/opt/homebrew/bin/ipmitool',
     actions: demo || bool('ACTIONS_ENABLED'), hardPower: bool('ALLOW_HARD_POWER'),
     pveURL, tokenID, tokenSecret: demo ? '' : secret(env,'PVE_TOKEN_SECRET',root), pveActions: demo || bool('PVE_ACTIONS_ENABLED'),

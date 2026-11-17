@@ -4,10 +4,15 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { allowedIP } from './config.mjs';
 import { ServiceError } from './providers.mjs';
+import {seedDemoEnergy} from './energy-demo.mjs';
+import {EnergyStore} from './energy.mjs';
 import {sampleSnapshot} from './telemetry.mjs';
 import {guestIdentity} from './guest.mjs';
-const PUBLIC_FILES = new Map([['/','index.html'],['/boot.js','boot.js'],['/app.js','app.js'],['/startup.mjs','startup.mjs'],['/insights.mjs','insights.mjs'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
-export function createApp(c, providers) {
+const PUBLIC_FILES = new Map([['/','index.html'],['/boot.js','boot.js'],['/app.js','app.js'],['/startup.mjs','startup.mjs'],['/insights.mjs','insights.mjs'],['/energy-ui.mjs','energy-ui.mjs'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
+export function createApp(c, providers, {automatic=true}={}) {
+  let energy=null,energyFailure=null,disposed=false,monitorTimer=null;
+  try{energy=new EnergyStore({directory:c.energyDirectory,timeZone:c.energyZone,poll:Math.max(c.poll,c.energyPoll),retention:c.energyRetention});if(c.demo)seedDemoEnergy(energy);}catch(err){energy?.close();energy=null;energyFailure=err.code?'Energiespeicher nicht verfügbar. Datenordner und Schreibrechte prüfen.':err.message;}
+  const energyMeta=()=>{if(!energy)return {ok:false,error:energyFailure,automatic};const today=energy.state.days[energy.zoned(Date.now()).day];return {ok:!energy.error,error:energy.error,automatic,poll:c.energyPoll,timeZone:c.energyZone,kwh:today?.kwh??0,lastAt:energy.state.lastAt,tariff:energy.priceAt(Date.now())};};
   const csrf = crypto.randomBytes(32).toString('hex');
   const challenges=new Map(), rate=new Map();
   let busy=false, lastAction=0, cache=null, pending=null,revision=0;
@@ -30,7 +35,9 @@ export function createApp(c, providers) {
       const time=Date.now();
       history.push(sampleSnapshot(time,idrac,proxmox));
       if(history.length>240)history.shift();
-      const snapshot={timestamp:time,idrac,proxmox,history:[...history]};
+      const sample=history.at(-1);
+      if(energy&&!disposed)energy.record({at:idrac.ok&&Number.isFinite(idrac.data.sampledAt)?idrac.data.sampledAt:time,watts:sample.power,cpu:sample.cpu,guests:sample.running,source:sample.powerSensor,meterNotice:sample.powerNotice,power:idrac.ok?idrac.data.power:'unknown'});
+      const snapshot={timestamp:time,idrac,proxmox,history:[...history],energy:energyMeta()};
       if(startedRevision===revision)cache=snapshot;
       return snapshot;
     })();
@@ -84,9 +91,23 @@ export function createApp(c, providers) {
         const file=PUBLIC_FILES.get(route), content=fs.readFileSync(path.join(c.root,'public',file));
         res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':/\.m?js$/.test(file)?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webmanifest')?'application/manifest+json':'image/svg+xml'});res.end(content);return;
       }
-      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.4.0',services:c.services||[],requestTimeout:c.timeout*4+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
+      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.5.0',energy:energyMeta(),services:c.services||[],requestTimeout:c.timeout*4+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
       if(req.method==='GET'&&route==='/api/status')return send(res,200,await status());
 
+      if(req.method==='GET'&&['/api/energy','/api/energy/export'].includes(route)){
+        if(!energy)throw new ServiceError(energyFailure,503);
+        if(route.endsWith('/export')){res.setHeader('Content-Disposition','attachment; filename="idrac-energy-history.json"');return send(res,200,energy.export());}
+        try{return send(res,200,{...energy.report(Object.fromEntries(url.searchParams)),automatic,interval:c.energyPoll,demo:c.demo});}catch{throw new ServiceError('Ungültiger Zeitraum. Anfang, Ende und Zeitzone prüfen.',400);}
+      }
+      if(req.method==='POST'&&route==='/api/energy/tariff'){
+        if(req.headers['x-csrf-token']!==csrf)throw new ServiceError('Sicherheits-Token ungültig. Seite neu laden.',403);
+        if(!req.headers.origin)throw new ServiceError('Origin-Header erforderlich.',403);
+        if(!req.headers['content-type']?.startsWith('application/json'))throw new ServiceError('JSON erforderlich.',415);
+        if(!energy)throw new ServiceError(energyFailure,503);
+        const b=await body(req);
+        if(!b||Object.keys(b).some(k=>k!=='price')||typeof b.price!=='number'||!Number.isFinite(b.price)||b.price<0||b.price>10)throw new ServiceError('Gültigen Strompreis zwischen 0 und 10 €/kWh eingeben.',400);
+        try{energy.setTariff(b.price);cache=null;return send(res,200,{message:'Strompreis gespeichert. Gilt ab jetzt für neue Messintervalle.',tariff:energy.settings});}catch{throw new ServiceError('Strompreis konnte nicht gespeichert werden. Schreibrechte und Systemuhr prüfen.',503);}
+      }
       if(req.method==='GET'&&route==='/api/guest'){
         const target=guestIdentity(Object.fromEntries(url.searchParams));
         const key=JSON.stringify(target);
@@ -102,7 +123,7 @@ export function createApp(c, providers) {
       if(req.method==='GET'&&route==='/api/diagnostics'){
         const snapshot=await status();
         res.setHeader('Content-Disposition','attachment; filename="idrac-diagnostics.json"');
-        return send(res,200,{version:'0.4.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
+        return send(res,200,{version:'0.5.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
       }
       if(req.method==='GET'&&route==='/api/audit'){
         const lines=fs.existsSync(auditFile)?fs.readFileSync(auditFile,'utf8').trim().split('\n').filter(Boolean).slice(-40).map(x=>JSON.parse(x)):[];
@@ -148,6 +169,8 @@ export function createApp(c, providers) {
       else res.end();
     }
   });
+  server.on('listening',()=>{if(!automatic)return;const run=async()=>{const started=Date.now();try{await status();}catch{}if(!disposed)monitorTimer=setTimeout(run,Math.max(500,c.energyPoll*1000-(Date.now()-started))).unref();};monitorTimer=setTimeout(run,0).unref();});
+  server.on('close',()=>{disposed=true;clearTimeout(monitorTimer);energy?.close();});
   server.requestTimeout=20000;server.headersTimeout=15000;
   return server;
 }

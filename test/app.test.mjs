@@ -15,7 +15,7 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'idrac-tests-'));
 fs.mkdirSync(path.join(root,'public'));fs.writeFileSync(path.join(root,'public','index.html'),'test');
 process.on('exit',()=>fs.rmSync(root,{recursive:true,force:true}));
 async function fixture(env={},providers=demoProviders()){
- const c=makeConfig(env,root);const server=createApp(c,providers);
+ const c=makeConfig(env,root);const server=createApp(c,providers,{automatic:false});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const host=`127.0.0.1:${server.address().port}`;c.hosts.push(host);const base=`http://${host}`;
  const boot=await (await fetch(base+'/api/bootstrap')).json();

@@ -1,54 +1,92 @@
-# iDrac_management v0.4 · Liquid Glass Workspace
+# iDrac_management v0.5 · Glass & Energy
 
-Vollständige lokale Web-App für deinen Mac mini M1, Dell PowerEdge R720 / iDRAC7 und Proxmox VE. Node.js 22 oder neuer, keine zusätzlichen npm-Abhängigkeiten, kein Build. Vorhandene `.env`, CA-Datei und `services.json` bleiben kompatibel.
+Vollständige lokale Web-App für Dell PowerEdge R720 / iDRAC7 und Proxmox VE auf deinem Mac mini M1. Node.js >=22, keine npm-Laufzeitabhängigkeiten, keine Cloud. Bestehende `.env`, CA-Datei, Secrets und Service-Links bleiben kompatibel.
 
-## Schnellstart / Update
+## Start und Update
 
-1. Alten Server beenden und das neue ZIP in einen eigenen Ordner entpacken.
-2. Deine **vorhandene `.env`**, die **CA-Datei** und bei Verwendung `services.json` in den neuen Projektordner kopieren. Relative Dateipfade beziehen sich auf den Projektordner. Absolute Pfade bei Bedarf anpassen.
-3. Im Projektordner: `chmod 600 .env`, anschließend `npm start`.
-4. Auf dem Mac: `http://127.0.0.1:3100`. Die Handy-/iPad-Adresse bleibt die freigegebene LAN-IP des Mac mini mit Port 3100.
+1. Alten Server beenden. Neues ZIP in einen eigenen Projektordner entpacken.
+2. Deine bisherige `.env`, CA-Datei und gegebenenfalls Secret-Dateien / `services.json` übernehmen. Relative Pfade beziehen sich auf den neuen Projektordner; absolute Pfade prüfen. `.env` und Secret-Dateien mit `chmod 600` schützen.
+3. Wenn bereits ein `data/`-Ordner existiert, **ebenfalls übernehmen**, damit Energieverlauf und Tarife erhalten bleiben. Ein abweichender `ENERGY_DATA_DIR` muss weiterhin auf denselben privaten Speicher zeigen.
+4. Im Projektordner `npm start`, dann `http://127.0.0.1:3100` öffnen. Browser nach einem Update neu laden. Kein `npm install` und kein Build erforderlich. VS Code Live Server ersetzt das Node-Backend nicht.
 
-Ohne Geräte oder Zugangsdaten ausprobieren: `npm run demo`. Stoppen mit Strg+C. VS Code: den entpackten Projektordner öffnen und die enthaltenen Startaufgaben verwenden. **VS Code Live Server reicht für diese App nicht**, weil IPMI und Proxmox ausschließlich über das Node-Backend angesprochen werden.
+`npm run demo` öffnet eine vollständige Simulation ohne Hardwarezugriff und ohne Lesen deiner .env/Secrets. Der Demo-Energiebereich enthält sieben Tage ausdrücklich simulierte Beispieldaten mit einem Beispieltarif von 0,35 €/kWh. Diese Daten liegen ausschließlich unter `data/demo-energy`, getrennt von echten Daten unter `data/energy`.
 
-## Neu in v0.4
+## Energie: automatisch aufzeichnen und berechnen
 
-| Bereich | Funktionen |
+Die neue Kategorie **Energie** zeigt Leistung in W und Energieverbrauch in **kWh**. Einmal deinen tatsächlichen Arbeitspreis unter Energie → Strompreis speichern eintragen. Danach erfolgen Berechnung, Protokollierung und Anzeige automatisch, gemeinsam für alle Bediengeräte.
+
+Enthalten sind:
+
+- Heute, letzte sieben Tage, Kalendermonat, Kalenderjahr, Gesamtzeitraum und frei gewählte Datumsbereiche.
+- Verbrauch, tarifbezogene Kosten, mittlere Leistung und Zeit mit aktiven Gästen.
+- Diagramme für kWh, Kosten oder mittlere Leistung; Stunden am heutigen Tag, Tagesbalken bei kurzen Zeiträumen, Monate bei Jahres-/Gesamtansicht. Diagramm mit Maus oder Pfeiltasten erkunden; genaue Zahlen stehen in der Verbrauchsliste.
+- Dauerhafte Tagesliste mit Verbrauch, Kosten, Durchschnittsleistung und Messabdeckung. CSV mit Semikolon und deutschen Dezimalzahlen für Tabellenprogramme.
+- Aufklappbares Messprotokoll mit Uhrzeit, Watt, berechnetem Intervall, kWh und aktiven Gästen; letzte 60 Messpunkte in der Website, bis zu 240 im API-Bericht.
+- JSON-Export der gesamten gespeicherten Tagesauswertung, Tarife, Stundenwerte und letzten Messpunkte. Für eine vollständig wiederherstellbare Datensicherung den gesamten Datenordner sichern, nicht nur den Export.
+- Aktivitätsgruppen „Gäste aktiv“, „Keine aktiven Gäste“ und „Aktivität unbekannt“. Gemeint ist jeweils der **Gesamtserververbrauch** während dieser Zeit, keine separat gemessene VM-Energie.
+
+### Wann die Aufzeichnung läuft
+
+Der **Node-Server auf dem Mac muss laufen**. Dann werden Geräte standardmäßig alle 30 Sekunden abgefragt, auch wenn kein Browser geöffnet ist. Zusätzliche Browserabfragen teilen sich den vorhandenen Status-Cache. Es werden keine parallelen Statuszyklen gestartet. Die Pause-Schaltfläche pausiert nur die Oberfläche und sperrt deren Steuerung; sie stoppt den Hintergrundsammler nicht.
+
+Ein ausgeschalteter oder schlafender Mac, ein beendeter Node-Prozess oder ein nicht erreichbarer iDRAC unterbrechen die Messung. Der optionale LaunchAgent unter `scripts/` kann den Server nach der Benutzeranmeldung starten; Einrichtung siehe Betriebshinweise weiter unten. Die App installiert keinen Systemdienst selbst.
+
+### Was genau gerechnet wird
+
+Für zwei gültige Wattwerte P₁ und P₂ im Abstand Δt Sekunden:
+
+`Energie in kWh = ((P₁ + P₂) / 2) × Δt / 3.600.000`
+
+Nur benachbarte, gültige Messpunkte mit Abstand bis zum 2,5-Fachen des größeren eingestellten Abfrageintervalls werden verbunden. Fehlende Werte, längere Lücken, rückwärts laufende Zeit und der erste Messpunkt nach einem Neustart werden nicht hochgerechnet. Eine echte Null ist ein gültiger Messwert. Ein fehlender Sensor wird niemals als null Watt behandelt.
+
+Ein ausdrücklich benannter Gesamtleistungssensor wie `Pwr Consumption` wird verwendet. Einzelne Netzteil-Eingangswerte, Leistungsgrenzen oder unklar benannte Watt-Sensoren werden nicht als Gesamtverbrauch ausgegeben. Wenn kein eindeutiger Sensor vorliegt, meldet die App eine Messlücke. Die Sensorquelle erscheint an der aktuellen Leistung.
+
+Bei Tages-, Stunden- oder Tarifgrenzen wird das Intervall aufgeteilt. Voreinstellung ist `Europe/Berlin`, einschließlich 23-/25-Stunden-Tagen bei Zeitumstellungen. Doppelte Stunden behalten ihre verschiedenen UTC-Abstände. Die Messabdeckung zeigt erfasste Zeit im Verhältnis zum gewählten Zeitraum; Tage vor der ersten Installation können deshalb leer sein. Das ist keine Nullverbrauchsmessung.
+
+Die Zuordnung zur Gastaktivität verwendet den zuletzt bekannten Gaststatus zwischen zwei Leistungsmessungen. Das ist eine zeitliche Zuordnung des Gesamtverbrauchs, keine verursachungsgerechte Verteilung auf einzelne VMs.
+
+### Strompreis und Kosten
+
+Im echten Betrieb ist zunächst **kein Preis gesetzt**. kWh werden trotzdem ab der ersten vollständigen Messung aufgezeichnet. Kosten entstehen in der Auswertung erst für Intervalle mit bekanntem Tarif. Ein neuer Preis gilt ab dem Speichern; vorhandene Kosten werden nicht rückwirkend umgeschrieben. Überquert ein Messintervall einen Tarifwechsel, wird es geteilt. Der Tarifverlauf steht unter dem Formular.
+
+Fehlt für einen Teil des Zeitraums ein Tarif, sind die Kosten entsprechend unvollständig und gekennzeichnet. Keine Grundgebühr, Steuernachberechnung, Tageshochrechnung oder Schätzung fehlender Messzeiten. Im kurzen Monitor-Livefenster bleibt die Kostenschätzung mit dem aktuellen Preis verfügbar; historische tarifgenaue Werte stehen im Energiejournal.
+
+IPMI-Sensorwerte und zeitliche Zwischenrechnung sind Näherungen. Für eine präzise Abrechnung einen geeigneten externen Stromzähler verwenden.
+
+## Daten auf dem Mac
+
+Standard: `data/energy/`, im Demo-Modus `data/demo-energy/`. Ordner sind für deinen Benutzer geschützt; Dateien werden mit Modus 600 geschrieben. Dieser Bereich wird nicht als Website ausgeliefert.
+
+| Datei | Inhalt |
 | --- | --- |
-| Start | Logo im Mittelpunkt, echte Startphasen, Oberfläche bis zur vollständigen ersten Statusantwort verborgen, Fehleransicht mit erneutem Versuch. Bei einem nicht erreichbaren Gerät erscheinen die verfügbaren Daten samt Hinweis. Direkte Gast-Links laden auch die erste Detailantwort vor dem Anzeigen. |
-| Glass | Dunkle, mehrschichtige Glasflächen, Lichtkanten, Tiefenwirkung, schwebende Navigation und Dialoge; solide Alternative und Rücksicht auf reduzierte Bewegung / Transparenz. |
-| Monitor | CPU, RAM, Leistungsaufnahme und Einlasstemperatur als Diagramme, 15 Minuten / 1 Stunde / alle vorhandenen Messpunkte, Spitzenwerte und CSV-Export. |
-| Energie | Näherung aus zusammenhängenden Leistungsmessungen, erfasste Messzeit, mittlere Leistung, Kosten mit eigenem Strompreis. Lücken und lange Abstände werden ausgelassen. |
-| Hinweiszentrum | Verbindungsprobleme, iDRAC-Sensorwarnungen, CPU-, RAM-, Storage- und Temperaturschwellen sowie Gast-Sperren. Glocke in der Kopfzeile. |
-| Schnellsuche | Seiten, Gäste nach Name/ID/Node und Werkzeuge per Suche; ⌘K / Strg+K, Pfeiltasten und Enter. Keine direkten Power-Aktionen in der Suche. |
-| Dienste | Kachel- oder kompakte Listenansicht, bestehende Suche/Filter/Sortierung/Favoriten, komplette Gast-Details und Konsolenlinks. |
-| Gast-Notizen | Eigene Notizen pro VM/Container, Entwürfe bleiben bei Live-Aktualisierungen erhalten. Explizit speichern; leere Notiz speichern entfernt sie. IP-Adressen lassen sich kopieren bzw. markieren. |
-| Hardware | Sensor-Suche, Filter nach Temperatur / Lüftern / Leistung / Warnungen und Sensor-CSV. |
-| Aktivitäten | Beobachtete Verbindungs-, Server-Power- und Gast-Statuswechsel während der Nutzung; bestehendes serverseitiges Aktionsprotokoll und SEL bleiben erhalten. |
-| Werkzeuge | Live-Abfragen pausieren/fortsetzen, manuell aktualisieren, unterstütztes Desktop-Vollbild, lokale Einstellungen und Notizen sichern/einlesen. |
+| `readings-YYYY-MM-DD.jsonl` | Angehängte Messpunkte und bereits berechnete Intervalle; Dateiname nach UTC-Datum. Standardmäßig 90 Tage aufbewahrt. |
+| `totals.json` | Dauerhafte Tagesaggregate, Stundenwerte der letzten acht Tage und letzte Messpunkte. Checkpoint spätestens alle fünf Minuten bzw. beim sauberen Beenden. |
+| `totals.json.bak` | Vorheriger gültiger Checkpoint. Bei defektem Hauptaggregat wird daraus und dem Journal wiederhergestellt. |
+| `tariffs.json` | Gespeicherte Tarifänderungen mit Zeitpunkten. |
+| `writer.lock` | Schutz gegen zwei schreibende Instanzen im selben Datenordner. |
 
-### Was wo gespeichert wird
+Jeder Messpunkt wird vor dem Übernehmen in die Anzeige im Journal gespeichert und synchronisiert. Nach einem Neustart werden nach dem letzten Checkpoint geschriebene Journaleinträge nachgelesen. Ein unvollständiger letzter Eintrag nach einem Absturz wird mit Hinweis verworfen. Beschädigte Einträge in der Mitte oder nicht lesbare Aggregate werden nicht stillschweigend zurückgesetzt: Die Energieansicht meldet den Fehler, während andere App-Funktionen nutzbar bleiben.
 
-- **Mac / Backend:** `.env`, CA, optionale Secret-Dateien, `services.json`, geschütztes Aktionsprotokoll unter `logs/`.
-- **Backend-Arbeitsspeicher:** bis zu 240 Statusmesspunkte. Nach einem Neustart beginnt ein neuer Verlauf. Bei 15 Sekunden Abfrageintervall entspricht das ungefähr einer Stunde.
-- **Dieser Browser:** Favoriten, Glas-/Listenansicht, Hinweisschwellen, Strompreis, gespeicherte Gast-Notizen. Gleiche Browser-Adresse wie zuvor erhält die bisherigen Favoriten. Ein anderer Hostname, Port oder ein anderes Gerät hat einen eigenen Speicher.
-- **Nur diese geöffnete Seite:** pausierte Live-Abfrage, noch nicht gespeicherte Notiz-/Einstellungsentwürfe und bis zu 50 beobachtete Statuswechsel.
+Tagesaggregate werden dauerhaft behalten. Rohjournale werden nach der Aufbewahrungszeit bereinigt; die Tagesauswertung bleibt erhalten. Beim Update den Datenordner mitnehmen. Vor manuellen Dateiarbeiten oder einer vollständigen Sicherung den Server beenden. Eine Sperrdatei nur entfernen, wenn sicher keine App-Instanz mehr auf diesen Datenordner zugreift.
 
-Es gibt keinen Hintergrunddienst für permanente Messaufzeichnung oder Push-Benachrichtigungen. Neue Messpunkte entstehen bei Statusanfragen, höchstens einmal pro Abfrageintervall. Der Browser pausiert automatische Anfragen im Hintergrund. Messzeitlücken werden im Monitor berücksichtigt. Die Energieanzeige ist eine Näherung aus IPMI-Sensorwerten, kein geeichter Stromzähler oder vollständiger Tagesverbrauch. Der Strompreis ist eine lokale Rechenvorgabe (Standard 0,35 €/kWh), kein abgerufener Tarif.
+Optionale neue `.env`-Werte, alle mit funktionierenden Standardwerten:
 
-Beim Pausieren der automatischen Abfrage wird die Steuerung in dieser Oberfläche gesperrt. Eine manuelle Abfrage ist weiter möglich. Fortsetzen aktiviert regelmäßige Abfragen und aktualisiert sofort. Die bisherige serverseitige Freigabe in `.env`, Bestätigungsphrase, Ablaufzeit, Einmalverwendung und Aktionssperren gelten unverändert.
+```dotenv
+ENERGY_POLL_SECONDS=30
+ENERGY_TIMEZONE=Europe/Berlin
+ENERGY_RETENTION_DAYS=90
+ENERGY_DATA_DIR=
+```
 
-Browser-Sicherungen enthalten lokale VM-Notizen und Gerätebezeichnungen. Bewahre sie entsprechend auf. Keine Passwörter oder Tokens in Notizen oder Service-URLs eintragen. Das Einlesen ersetzt die vorhandenen lokalen Einstellungen; vorher bei Bedarf eine Sicherung herunterladen.
+`ENERGY_POLL_SECONDS`: 5–300 Sekunden. `POLL_SECONDS` steuert weiterhin den Status-Cache und die Browseraktualisierung. Die Zeitzone beim Anlegen des Speichers wählen und für vorhandene Aggregate beibehalten. Zum Zeitzonenwechsel einen neuen, leeren Datenordner verwenden; bestehende historische Tagesgrenzen werden nicht still geändert. Der frei gewählte Zeitraum ist auf zehn Jahre begrenzt; der JSON-Export enthält alle gespeicherten Tage.
 
-### Start und Fehlerverhalten
+## Mehr Spielraum fürs Design
 
-Der Ladebildschirm wartet auf die Startkonfiguration, das Logo und die erste abgeschlossene Geräteabfrage. Es gibt keine künstliche Mindestwartezeit und keinen erfundenen Prozentbalken. IPMI-/API-Abfragen haben Zeitlimits. Ein Gerät kann fehlschlagen, während das andere nutzbar bleibt. Wenn das Backend selbst nicht antwortet oder ungültige Daten liefert, bleibt die Startansicht mit Fehlermeldung und Schaltfläche „Erneut versuchen“ sichtbar. Spätere Verbindungsfehler behalten die letzten Werte mit Kennzeichnung und gesperrter Steuerung bei.
+Unter Verbindungen → **Dein Look** stehen Mint, Eisblau und Champagner zur Wahl. Lichtakzente, die Glaskante, eine schwebende Glaslinse und die Energieanzeige passen sich an. „Sanft lebendig“ aktiviert ruhige Bewegungen und zeigerabhängige Lichtreflexionen; „Ruhig“ hält sie an. Reduzierte Bewegung/Transparenz und höherer Kontrast werden berücksichtigt. „Weniger Transparenz“ bleibt erhalten. Auf dem Handy bündelt „Mehr“ Hardware, Aktivitäten und Verbindungen; alle Funktionen bleiben erreichbar.
 
-Die Glasoptik ist eine Umsetzung mit Web-Techniken; sie verwendet kein natives Apple-Framework. Aktuelle Safari-, Chromium- und Firefox-Versionen verwenden die jeweils unterstützten CSS-Effekte. „Weniger Transparenz“ ist unter Verbindungen umschaltbar. Systemvorgaben für Bewegung, Kontrast und Transparenz werden berücksichtigt, soweit der Browser sie bereitstellt.
+Look, Favoriten, VM-Notizen und Oberflächeneinstellungen bleiben lokal in deinem Browser und können über die vorhandene Browser-Sicherung übertragen werden. Energiedaten und Strompreis liegen hingegen zentral auf dem Mac und sind auf allen Geräten gleich.
 
-Die Konsole öffnet weiterhin die native Proxmox-Konsole in einem eigenen Tab. Dort bei Bedarf mit einem Benutzer mit `VM.Console` anmelden. Der Backend-API-Token ersetzt diesen Browser-Login nicht.
-
-## Einrichtung und Betrieb im Detail
+## Bestehende Funktionen und Einrichtung
 
 Private Web-App für Dell PowerEdge R720 / iDRAC7 unter 10.0.10.150 und Proxmox VE unter https://10.0.10.100:8006. Der Node.js-Backendserver läuft auf dem Mac mini M1, die responsive Oberfläche im Browser auf Mac, iPad und Handy. Keine npm-Laufzeitabhängigkeiten, externen Fonts, CDN oder Cloud-Verbindung.
 
@@ -85,7 +123,7 @@ Unter **Verbindungen → Darstellung** kannst du zwischen Liquid Glass und Wenig
 - Lokales Audit-Protokoll und Diagnose-Download ohne Dashboard-Secrets oder CSRF-Token. Die Diagnose enthält lokale Netzwerk-/Hardwaredaten; vor dem Weitergeben prüfen.
 - LAN-/VPN-Schutz, serverseitige Secrets, Demo, Web-App-Manifest/Icons und Mac-Startskripte.
 
-Alle Funktionen aus 0.3 bleiben erhalten. Keine VM-Löschung, Migration, Snapshot-Wiederherstellung, Lüftermanipulation oder Firmware-Änderungen. Konfiguration und Snapshots sind lesend. Aus Gastkonfigurationen werden nur ausgewählte Felder übertragen: keine Cloud-Init-Passwörter, SSH-Schlüssel oder freien Startargumente.
+Alle Funktionen aus 0.4 bleiben erhalten. Keine VM-Löschung, Migration, Snapshot-Wiederherstellung, Lüftermanipulation oder Firmware-Änderungen. Konfiguration und Snapshots sind lesend. Aus Gastkonfigurationen werden nur ausgewählte Felder übertragen: keine Cloud-Init-Passwörter, SSH-Schlüssel oder freien Startargumente.
 
 ## iDRAC-Aktionen
 
@@ -158,7 +196,7 @@ Der eingebaute Server verwendet HTTP. Zugangsdaten zu iDRAC/Proxmox bleiben serv
 
 ## Betrieb und Fehlersuche
 
-Statusabfragen werden zusammengeführt und für POLL_SECONDS (Standard 15 s) gecacht; Aktualisieren liefert den Backend-Snapshot. IPMI-Abfragen laufen innerhalb eines Statuszyklus nacheinander. COMMAND_TIMEOUT_MS gilt pro Befehl (Standard 15 s); der Browser wartet bis zu vier Befehls-Timeouts plus 10 s. Hintergrund-Tabs pausieren Polling. Bei Verbindungsfehlern erscheinen letzte Werte als veraltet und Steuerbuttons werden gesperrt.
+Statusabfragen werden zusammengeführt und für POLL_SECONDS (Standard 15 s) gecacht; Aktualisieren liefert den Backend-Snapshot. IPMI-Abfragen laufen innerhalb eines Statuszyklus nacheinander. COMMAND_TIMEOUT_MS gilt pro Befehl (Standard 15 s); der Browser wartet bis zu vier Befehls-Timeouts plus 10 s. Hintergrund-Tabs pausieren ihre eigenen Abfragen. Der Node-Server fragt den Gerätestatus unabhängig davon standardmäßig alle 30 Sekunden ab und zeichnet Energie auf. Bei Verbindungsfehlern erscheinen letzte Werte als veraltet und Steuerbuttons werden gesperrt.
 
 - ipmitool nicht gefunden: IPMITOOL_PATH und Homebrew-Pfad prüfen.
 - IPMI-Fehler: Benutzerrechte, Passwort, IPMI-over-LAN und UDP 623 prüfen.

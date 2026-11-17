@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadInitialState} from '../public/startup.mjs';
 import {preferences,currentAlerts,summarizeHistory,historyCSV,csv,browserBackup} from '../public/insights.mjs';
-import {sampleSnapshot} from '../server/telemetry.mjs';
+import {selectPower,sampleSnapshot} from '../server/telemetry.mjs';
 const config={poll:15,csrf:'fixture'};
 const snapshot={timestamp:1000,history:[],idrac:{ok:true,data:{power:'on',sensors:[],warnings:[]}},proxmox:{ok:true,data:{nodes:[],guests:[],storage:[]}}};
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
@@ -24,7 +24,7 @@ test('startup accepts settled integration failure but rejects missing or broken 
 });
 test('telemetry weights CPU across nodes and preserves zero versus unavailable readings',()=>{
  const pve={ok:true,data:{nodes:[{cpu:.5,maxcpu:4,mem:10,maxmem:20},{cpu:.1,maxcpu:12,mem:40,maxmem:80}],guests:[{status:'running'},{status:'stopped'}]}};
- const s=sampleSnapshot(1,{ok:true,data:{sensors:[{unit:'Watts',value:0},{name:'Inlet Temp',unit:'degrees C',value:24}]}},pve);
+ const s=sampleSnapshot(1,{ok:true,data:{sensors:[{name:'Pwr Consumption',unit:'Watts',value:0},{name:'Inlet Temp',unit:'degrees C',value:24}]}},pve);
  assert.equal(s.cpu,.2);assert.equal(s.memory,.5);assert.equal(s.power,0);assert.equal(s.temperature,24);assert.equal(s.running,1);
  const offline=sampleSnapshot(2,{ok:false},{ok:false});assert.equal(offline.cpu,null);assert.equal(offline.memory,null);assert.equal(offline.power,null);assert.equal(offline.running,null);
 });
@@ -57,4 +57,9 @@ test('browser backup imports only supported local settings, caps notes and rejec
  const raw={format:'idrac-browser-v1',limits:{cpu:95},favorites:['pve/qemu/100','bad'],notes:{'pve/qemu/100':{text:'x'.repeat(5000),updated:'2026-10-15'},bad:{text:'ignore'}},password:'must_not_survive',appearance:'solid',layout:'list'};
  const safe=browserBackup(raw);assert.equal(safe.notes['pve/qemu/100'].text.length,4000);assert.equal(safe.notes.bad,undefined);assert.deepEqual(safe.favorites,['pve/qemu/100']);assert.equal(safe.password,undefined);assert.equal(safe.limits.cpu,95);assert.equal(safe.layout,'list');
  for(const value of [null,{},[],{...raw,notes:[]},{...raw,format:'unknown'}])assert.throws(()=>browserBackup(value),/Sicherung/);
+});
+
+test('power measurement selects named total consumption and ignores PSU ratings or ambiguous inputs',()=>{
+ const rows=[{name:'PS1 Input Power',unit:'Watts',value:80},{name:'Power Cap',unit:'Watts',value:750},{name:'Pwr Consumption',unit:'Watts',value:142}];
+ assert.equal(selectPower(rows).value,142);assert.equal(selectPower(rows.slice(0,2)).value,null);assert.match(selectPower(rows.slice(0,2)).notice,/Gesamtleistung/);assert.equal(selectPower([{name:'Pwr Consumption',unit:'Watts',value:0}]).value,0);
 });

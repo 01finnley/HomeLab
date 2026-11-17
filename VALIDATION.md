@@ -1,40 +1,28 @@
-# Validierung · iDrac_management v0.4
+# Validierung · v0.5
 
-Geprüft am 15.10.2026. Lokaler Node-Server, Node.js v25.2.1 auf macOS; Projektvorgabe Node.js >=22.
+Stand: 16.10.2026. Lokal auf macOS mit Node.js v25.2.1 geprüft; Projektvorgabe Node.js >=22.
 
-## Automatisierte Prüfung
+`npm run check`: erfolgreich. `npm test`: **36 bestanden, 0 fehlgeschlagen**.
 
-`npm run check`: erfolgreich. JavaScript-Syntax aller Module und Skripte geprüft.
+Die bestehenden Prüfungen für LAN/CIDR, Host/Origin, CSRF, Aktionsbestätigung, Audit, feste IPMI-Befehle, TLS/Secrets, Gastdaten, Startbildschirm, Exporte und Browser-Einstellungen bleiben enthalten.
 
-`npm test`: **25 Tests erfolgreich, 0 fehlgeschlagen**. Enthalten sind insbesondere:
+Neue Tests: Trapezberechnung zu kWh; echte Nullwerte; Aktivitätszuordnung; fehlende Werte und lange Lücken; kein Überbrücken von Neustarts; Tarifwechsel innerhalb eines Intervalls; historische Kosten; lokale Tagesgrenzen und 23-/25-Stunden-Tage; doppelte Stunden; halbstündige Zeitzone; Journal-Nachlesen nach Absturz; abgebrochenes Journalende; beschädigter Haupt-Checkpoint; Schreibschutz, mehrere Schreiber, Uhr-Rücklauf und Schreibfehler; Erhalt der Tagesaggregate in beiden Checkpoints bei Rohjournal-Bereinigung; automatisches Sammeln ohne Browser-/HTTP-Aufruf; geschützter Tarif-Endpunkt, JSON-Auswertung und private Datenpfade; Auswahl des benannten Gesamtleistungssensors.
 
-- LAN/CIDR, erlaubte Hosts, Origin, CSRF, Pfadzugriffe, geschützte Konfigurationsdateien und feste Befehlslisten.
-- Einmalige Bestätigung, Zielbindung, Phrase, Aktionssperre und Audit; keine Zugangsdaten in Prozessargumenten oder Diagnoseantworten.
-- Unabhängige Integrationsfehler, zusammengeführte und gecachte Anfragen, Gast-Details und Cache-Invalidierung nach Aktionen.
-- Sanitierte Gastkonfigurationen, TLS-/Token-Verwendung, fehlende Zusatzrechte und sichere Service-Links.
-- Manifest/Icons und JavaScript-MIME aller Startmodule. Startansicht und verborgenes App-Gerüst bereits in der ersten HTML-Antwort.
-- Start wartet auf visuelle Assets und erste Statusantwort. Ein Gerätefehler lässt die App nutzbar werden; Backend-/Asset-Fehler werden abgefangen; erneuter Versuch möglich.
-- Nach Kernen gewichtete CPU-Werte, fehlende Daten versus echte Nullwerte, Energieintegration mit ausgelassenen Lücken, Hinweisschwellen, CSV-Formelschutz und begrenzter Browser-Sicherungsimport.
+## Browserprüfung
 
-## Prüfung im In-App-Browser
-
-- Repräsentative Seite und alle Client-Assets lieferten HTTP 200 und passende Inhaltstypen.
-- Eine getrennte, nicht mitgelieferte Testinstanz gab beim ersten Start absichtlich HTTP 503 zurück. Der Fehler erschien im Startbildschirm. „Erneut versuchen“ startete erfolgreich neu.
-- Danach wurde iDRAC um 18 Sekunden verzögert und als nicht erreichbar gemeldet: Währenddessen blieb die App verborgen; anschließend erschienen verfügbare Proxmox-Daten und ein klarer iDRAC-Hinweis. Kein endloser Ladebildschirm.
-- Direkter Link zu VM 100 öffnete vollständige erste Detaildaten ohne Detail-Skeleton nach dem Start.
-- Schnellsuche nach VM-ID, Auswahl per Enter, Notiz speichern und nach erneutem Laden wiederfinden, leere Notiz entfernen.
-- Lokale Schwelle geändert: Hinweiszentrum zeigte den erwarteten CPU-Hinweis. Ursprungswert danach wiederhergestellt.
-- CSV im Browser heruntergeladen und Inhalt geprüft; lokale Browser-Sicherung exportiert und erfolgreich wieder eingelesen.
-- Pausierte Abfrage sperrte die Steuerung. Manuelle Aktualisierung und Fortsetzen funktionierten.
-- Demo-Container 201 über Bestätigungsdialog gestartet: falsche Phrase sperrte Ausführen; richtige Phrase führte ausschließlich die Simulation aus. Proxmox-Auftragsstatus, Audit und beobachteter Statuswechsel sichtbar.
-- Einstellungen bei manueller Aktualisierung nicht zurückgesetzt. Kompakte Diensteliste, Sensorensuche und solide Darstellung geprüft; in solider Darstellung kein Hintergrundfilter.
-- Responsive Breiten 320, 390, 768, 1024 und 1280 Pixel geprüft: Dokument ohne horizontales Überlaufen in den geprüften Ansichten. 390×844 und 1280×900 als Vorschau gesichert. Viewport-Vorgabe nach Abschluss zurückgesetzt.
-- Nach abschließendem Neuladen keine JavaScript-Fehler im Browserprotokoll.
+- Energieansicht, Monate, sieben Tage, Heute, freie Datumsbereiche und Diagrammwechsel zwischen kWh, Kosten und mittlerer Leistung geprüft.
+- Arbeitspreis auf 0,42 €/kWh geändert. Nach Beenden/Neustarten des Node-Servers waren Preis, Tagesaggregate und Journal vorhanden.
+- CSV über die Website heruntergeladen: Tagesanzahl, Einheiten und deutsches Dezimalformat geprüft.
+- Champagner-Lichtakzent und ruhige Bewegung gespeichert und nach Neuladen wiedergefunden; Linsenanimation war deaktiviert. Danach Standarddarstellung wiederhergestellt.
+- Mobile Mehr-Navigation zu Hardware, Aktivitäten und Verbindungen/Look geprüft. Bestehende Bereiche bleiben erreichbar.
+- Breiten 320, 390, 768 und 1280 Pixel: kein horizontales Dokument-Überlaufen in den geprüften Ansichten. Breite Tabellen scrollen innerhalb ihrer eigenen Fläche.
+- Nach Backend-Neustart stand die Sensorquelle Pwr Consumption an der Leistung. Keine JavaScript-Fehler im abschließenden Browserprotokoll.
+- Desktop-, Verlaufs- und Handy-Vorschauen gesichert, temporäre Browseransicht geschlossen und Größenüberschreibung zurückgesetzt.
 
 ## Paketprüfung und Grenzen
 
-Das ZIP enthält das vollständige Projekt einschließlich `.env.example`, VS-Code-Konfiguration, Startskripten, Tests, Dokumentation und Icons. Ausgeschlossen sind echte `.env`, CA-/Secret-Dateien, lokale services.json, Betriebslogs, node_modules und Testhilfen. Archivintegrität erfolgreich geprüft. Das frisch entpackte Projekt wurde separat auf Port 3102 mit `npm run demo` gestartet, ohne Paketinstallation. HTML, alle Startmodule, Manifest/Icons, Bootstrap-Version, Status, Messverlauf und Gast-Details lieferten die erwarteten Antworten; private Dateien blieben gesperrt.
+ZIP enthält ausschließlich Quellcode, Beispielkonfiguration, Icons, Startskripte, Tests und Dokumentation. Keine echte .env, CA-/Secret-Dateien, Betriebslogs, Energieaufzeichnungen, Lock-Dateien, node_modules oder Test-Downloads. Archivintegrität erfolgreich geprüft. Das frisch entpackte ZIP startete auf einem separaten Port ohne Paketinstallation. Im echten Betriebsmodus waren weder Demo-Verbrauchsdaten noch ein Beispielpreis vorhanden. HTML, Module und Energie-API lieferten erwartete Antworten; private Datenpfade blieben gesperrt.
 
-Es wurden **keine echten Hardware-Aktionen ausgeführt** und keine echten Zugangsdaten verwendet. Erreichbarkeit, Zertifikate, API-Rechte und tatsächliche Shutdown-/Guest-Agent-Reaktionen auf deinem R720/Proxmox müssen mit deiner bestehenden Konfiguration bestätigt werden. Responsive Browsergrößen sind keine Prüfung auf physischen iPhones/iPads. Native Apple-Liquid-Glass-APIs werden nicht verwendet.
+Alle Gerätewerte und Power-Aktionen wurden simuliert. Echte Erreichbarkeit, Sensorumfang, Zertifikate und Rechte müssen mit deiner vorhandenen Konfiguration bestätigt werden. Responsive Browsergrößen ersetzen keine Prüfung auf physischen Apple-Geräten.
 
-Verlauf: bis zu 240 Messpunkte im Backend-Speicher, keine permanente Hintergrundaufzeichnung. Energie: Näherung aus Messintervallen, keine Verbrauchsabrechnung. Hinweiszentrum: lokale Anzeige während der Nutzung, keine Push- oder E-Mail-Benachrichtigung.
+Die Energieanzeige integriert IPMI-Leistungswerte und ersetzt keinen externen Stromzähler. Verbrauch wird nicht präzise auf einzelne VMs verteilt. Aufzeichnung benötigt einen aktiven Mac und Node-Server. Fehlende Zeiten bleiben Messlücken; bisherige LAN-/VPN-Grenzen gelten weiter.
