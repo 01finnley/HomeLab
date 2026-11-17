@@ -1,3 +1,17 @@
+# Update auf v0.23 · MacBook → Mac mini
+
+1. Alte Instanz auf dem Mac mini ordentlich beenden. Neue ZIP in einen neuen Ordner entpacken. Bisherige `.env`, `certs/`, **gesamten `data/`-Ordner**, Secret-Dateien und bei Bedarf eigene `show.json`, `services.json` und Logs übernehmen.
+2. Bei einem neuen Ordner bestehende Helfer wie bisher dort einrichten: `npm run devices:setup`, `npm run presence:setup`, `npm run presence:usb:setup`, bei Mikrofonnutzung `npm run presence:audio:setup`, bei Ereignisvideos `npm run presence:record:setup`. Native MacBook-Helfer und virtuelle Umgebungen nicht kopieren. Bestehende UIDs und Zugangsdaten behalten.
+3. **Auch von v0.22 zwingend `npm run ambilight:setup` auf dem Mac mini neu ausführen.** Der Farbhelfer liefert nun ein kleines Raster für Weißabgleich, Akzentfarbe und Zonen. Alte Helfer melden einen Updatebedarf. USB-/Aufnahme-/Audio-Swift-Helfer sind unverändert; wer im bisherigen Mac-mini-Ordner nur die Programmdateien aktualisiert, kann diese behalten.
+4. `npm start`, gegebenenfalls LaunchAgent-Pfad aktualisieren und Browser neu laden. Unter `/ambilight` „Kräftige Bildakzente“ wählen. Bestehende Leinwand-Ecken bleiben erhalten. Gegen Blaustich ein weißes Beamerbild anzeigen und „Weißabgleich aufnehmen“ verwenden; [Anleitung](AMBILIGHT.md).
+5. Optional LSC: auf dem Mac mini `npm run lsc:setup`; echte lokale IP, VirtualID und Local Key nach [LSC.md](LSC.md) hinterlegen. `npm run lsc:check` liest nur den Status. Erst nach bestätigtem Profil/Status unter Ambilight „LSC-Panels dazunehmen“ auswählen und speichern. **Eine VirtualID allein genügt nicht.** Die öffentliche App-IP ist kein gültiger lokaler Host. Bestehende .env-Dateien starten weiterhin ohne LSC.
+
+Kameraansichten laden fortlaufend vollständige Einzelbilder und stoppen unsichtbare Abrufe. Der interne gemeinsame Kamerastream, Personenerkennung, Audio-/Videoaufnahmen, 30-Sekunden-Rückblick, Journal-Schalter und feste 48-Stunden-Bereinigung bleiben erhalten. Falls Aufzeichnung läuft, die Ansicht aber deaktiviert ist, `CAMERA_VIEW_ENABLED=true` und vorhandene LAN-/Host-Freigaben prüfen.
+
+Ambilight bleibt bei vorübergehenden Ausfällen eingeschaltet und zeigt den Wiederverbindungsstatus. Statische Filmbilder gelten nicht mehr als eingefrorene Kamera. Manuelle Bedienung eines synchronisierten Ziels und der Aus-Schalter beenden den Modus. Nach einem vollständigen Backend-Neustart bleibt das bisherige Verhalten „aus“, mit erhaltener Kalibrierung. Das Neuladen einer Browserseite ändert den serverseitigen Schalter nicht.
+
+---
+
 # Update auf v0.22 · Beamer-Ambilight & mehr Show-Ansichten
 
 1. Auf dem Mac mini die alte Instanz ordentlich beenden. Neue ZIP dorthin kopieren und vollständig in einen neuen Projektordner entpacken.

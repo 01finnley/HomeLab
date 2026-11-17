@@ -1,67 +1,64 @@
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';
 import {ServiceError} from './providers.mjs';import {createColourSampler} from './ambilight-sampler.mjs';
-import {ambilightSettings,colourTarget,smoothColour,validScreen,PHOTO_SCREEN} from '../public/ambilight-model.mjs';
+import {ambilightSettings,colourTarget,smoothColour,validScreen,PHOTO_SCREEN,whiteBalanceFrom} from '../public/ambilight-model.mjs';
 function privateDirectory(dir){fs.mkdirSync(dir,{recursive:true,mode:0o700});const s=fs.lstatSync(dir);if(!s.isDirectory()||s.isSymbolicLink())throw Error('directory');}
 export function createAmbilight(c,devices,cameras,{now=Date.now,sampler=createColourSampler(c),automatic=true,audit=()=>{}}={}){
- let settings=ambilightSettings(),calibrated=false,storageError=null,active=false,closed=false,phase='off',message='Leinwand auswählen, speichern und Ambilight einschalten.',lease=null,prior=null,epoch=0,task=null,startup=null,stopping=null,timer=null,detecting=false;
- let colour=null,sampleColour=null,lastSampleAt=null,lastWriteAt=null,lastFrameAt=null,latencyMS=null,lastSource=null,smoothedAt=null,lastSent=null;
+ let settings=ambilightSettings(),calibrated=false,storageError=null,active=false,closed=false,phase='off',message='Leinwand auswählen, speichern und Ambilight einschalten.',epoch=0,task=null,startup=null,stopping=null,timer=null,detecting=false;
+ let sampleColour=null,lastSampleAt=null,lastFrameAt=null,latencyMS=null,frameFault=null,retryAt=0,frameFailures=0;const targets=new Map();
  const file=path.join(c.root,'data',c.demo?'demo-ambilight.json':'ambilight.json');
  try{if(fs.existsSync(file)){const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW);try{const st=fs.fstatSync(fd);if(!st.isFile()||st.size>16384||st.nlink!==1)throw Error();const saved=JSON.parse(fs.readFileSync(fd,'utf8'));if(saved.version!==1||typeof saved.calibrated!=='boolean')throw Error();settings=ambilightSettings(saved.settings);calibrated=saved.calibrated;fs.fchmodSync(fd,0o600);}finally{fs.closeSync(fd);}}}catch{storageError='Ambilight-Einstellungen nicht lesbar. data/ambilight.json und Schreibrechte prüfen.';}
  function save(next){let fd;const temp=file+'.'+crypto.randomUUID()+'.tmp';try{privateDirectory(path.dirname(file));fd=fs.openSync(temp,'wx',0o600);fs.writeFileSync(fd,JSON.stringify({version:1,calibrated:true,settings:next}));fs.fsyncSync(fd);fs.closeSync(fd);fd=undefined;fs.renameSync(temp,file);}catch{throw new ServiceError('Kalibrierung konnte nicht gespeichert werden. Rechte für data/ prüfen.',503);}finally{if(fd!==undefined)fs.closeSync(fd);try{fs.unlinkSync(temp);}catch{}}}
  function unavailable(){return storageError||(!c.demo&&c.ambilightEnabled===false?'Ambilight ist in .env deaktiviert.':!c.demo&&(!c.devicesEnabled||!c.devicesActions)?'WiZ-Lichtsteuerung in .env freigeben.':!c.demo&&(!c.cameraViewing||!c.presenceUSBEnabled)?'Logitech und Kameraansicht auf dem Mac mini aktivieren.':!sampler.available()?'Auf dem Mac mini einmal npm run ambilight:setup ausführen.':null);}
+
+ function panelAvailable(){return !!(c.demo||c.lscEnabled&&c.lscHost&&c.lscDeviceID&&c.lscLocalKey);}
  function cameraReady(){try{const image=cameras.frame('usb');return Number.isFinite(image.at)&&now()-image.at<=1500&&image.at<=now()+1000;}catch{return false;}}
- function snapshot(){return {cameraReady:cameraReady(),version:1,generatedAt:now(),demo:!!c.demo,available:!unavailable(),active,phase,message:unavailable()||message,settings:structuredClone(settings),calibrated,target:'wiz',source:'usb',fps:c.ambilightFPS||4,colour:colour?{rgb:[...colour.rgb],brightness:colour.brightness}:null,sample:sampleColour?{rgb:[...sampleColour.rgb],luma:sampleColour.luma}:null,lastSampleAt,lastWriteAt,latencyMS,changing:!!startup||!!stopping};}
- function frame(){const image=cameras.frame('usb');if(!image||!Number.isFinite(image.at)||now()-image.at>1500||image.at>now()+1000)throw new ServiceError('Logitech-Bild ist veraltet. Kamera prüfen und Ambilight erneut starten.',503);return image;}
+ function publicTarget(t){return {id:t.id,connected:t.connected,waiting:!t.connected,message:t.message,zone:settings.panels?(t.id==='wiz'?'upper':'lower'):'whole',colour:t.colour?{rgb:[...t.colour.rgb],brightness:t.colour.brightness}:null,lastWriteAt:t.lastWriteAt};}
+ function snapshot(){const wiz=targets.get('wiz');return {cameraReady:cameraReady(),version:1,generatedAt:now(),demo:!!c.demo,available:!unavailable(),active,phase,message:unavailable()||message,settings:structuredClone(settings),calibrated,target:'wiz',source:'usb',panelsAvailable:panelAvailable(),targets:[...targets.values()].map(publicTarget),fps:c.ambilightFPS||4,colour:wiz?.colour?{rgb:[...wiz.colour.rgb],brightness:wiz.colour.brightness}:null,sample:sampleColour?{rgb:[...sampleColour.rgb],vivid:sampleColour.vivid?[...sampleColour.vivid]:null,luma:sampleColour.luma}:null,lastSampleAt,lastWriteAt:wiz?.lastWriteAt||null,latencyMS,changing:!!startup||!!stopping};}
+ function frame(){const image=cameras.frame('usb');if(!image||!Number.isFinite(image.at)||now()-image.at>1500||image.at>now()+1000)throw new ServiceError('Logitech-Bild fehlt oder ist veraltet. Warte auf ein aktuelles Bild.',503);return image;}
  async function analyse(image,detect=false){
-  if(c.demo){const t=now()/7000,rgb=[Math.round(100+85*Math.sin(t)),Math.round(115+75*Math.sin(t+2)),Math.round(135+85*Math.sin(t+4))];return {rgb,luma:.3,coverage:.95,width:960,height:540,candidates:detect?[{confidence:.82,roi:PHOTO_SCREEN.map(p=>({...p}))}]:[]};}
-  return sampler.sample(image,settings.roi,{detect});
+  if(c.demo){const t=now()/7000,rgb=[Math.round(100+85*Math.sin(t)),Math.round(115+75*Math.sin(t+2)),Math.round(135+85*Math.sin(t+4))],lower=[rgb[2],rgb[0],rgb[1]],sample={rgb,vivid:rgb,rawRGB:[180,190,210],luma:.3,coverage:.95};return {...sample,zones:{wiz:sample,lsc:{...sample,rgb:lower,vivid:lower}},width:960,height:540,candidates:detect?[{confidence:.82,roi:PHOTO_SCREEN.map(p=>({...p}))}]:[]};}
+  return sampler.sample(image,settings.roi,{detect,whiteBalance:settings.whiteBalance});
  }
- function checkFormat(sample){if(settings.frameAspect&&Math.abs(sample.width/sample.height/settings.frameAspect-1)>.06)throw new ServiceError('Logitech-Bildformat geändert. Leinwand neu kalibrieren.',409);}
- const valid=revision=>!closed&&active&&epoch===revision&&lease!==null;
- function schedule(started=now()){clearTimeout(timer);if(automatic&&active&&!closed)timer=setTimeout(tick,Math.max(20,1000/(c.ambilightFPS||4)-(now()-started))).unref();}
- async function outputSample(sample,image,revision){
-  if(!valid(revision))return;if(now()-image.at>1500)throw new ServiceError('Farbbild nicht mehr aktuell. Ambilight angehalten.',503);checkFormat(sample);
-  const target=colourTarget(sample,settings),at=now();sampleColour=sample;lastSampleAt=at;latencyMS=Math.max(0,at-image.at);
-  const next=smoothColour(colour,target,smoothedAt===null?1000/(c.ambilightFPS||4):at-smoothedAt,settings.smoothingMS);smoothedAt=at;colour=next;
-  if(lastSent&&Math.max(...next.rgb.map((n,i)=>Math.abs(n-lastSent.rgb[i])))<4&&Math.abs(next.brightness-lastSent.brightness)<2&&at-(lastWriteAt||0)<5000)return;
-  await devices.streamWiz(lease,next,{guard:()=>valid(revision)&&now()-image.at<=1500});
-  if(valid(revision)){lastWriteAt=now();lastSent={rgb:[...next.rgb],brightness:next.brightness};message=sample.luma<.008?(settings.followBrightness?'Dunkle Szene · WiZ wird sanft gedimmt.':'Dunkle Szene · Lichtfarbe wird ruhig gehalten.'):'Leinwandfarbe wird auf WiZ übertragen.';}
+ function checkFormat(sample){if(settings.frameAspect&&Math.abs(sample.width/sample.height/settings.frameAspect-1)>.06)throw new ServiceError('Logitech-Bildformat geändert. Ausschalten und Leinwand neu kalibrieren.',409);}
+ const valid=revision=>!closed&&active&&epoch===revision;
+ function updatePhase(){if(!active)return;const waiting=[...targets.values()].filter(t=>!t.connected);phase=frameFault||waiting.length?'waiting':'active';message=frameFault|| (waiting.length?waiting.map(t=>(t.id==='wiz'?'WiZ':'LSC')+': '+t.message).join(' · '):settings.panels?'Oberes Bild → WiZ · unteres Bild → Panels.':'Kräftige Leinwandfarben werden auf WiZ übertragen.');}
+ function schedule(started=now()){clearTimeout(timer);if(automatic&&active&&!closed)timer=setTimeout(tick,Math.max(20,retryAt-now(),1000/(c.ambilightFPS||4)-(now()-started))).unref();}
+ function waitTarget(t,e){t.connected=false;t.message=e instanceof ServiceError?e.message:'Verbindung nicht bestätigt.';t.failures++;t.nextAttempt=now()+Math.min(8000,750*2**Math.min(t.failures-1,4));}
+ async function claim(t,revision){if(t.token||now()<t.nextAttempt)return;try{await devices.inspect(t.id);if(!valid(revision))return;const claim=devices.claimLight?devices.claimLight(t.id):devices.claimWiz();t.token=claim.token;t.prior=claim.state;t.colour={rgb:claim.state.rgb?.some(n=>n>0)?[...claim.state.rgb]:[255,255,255],brightness:claim.state.on?Math.min(settings.maxBrightness,claim.state.brightness||settings.maxBrightness):1};t.message='Warte auf die Leinwandfarbe.';}catch(e){if(valid(revision))waitTarget(t,e);}}
+ async function outputTarget(t,sample,image,revision){
+  if(!valid(revision)||!t.token||now()<t.nextAttempt)return;
+  const source=settings.panels?sample.zones?.[t.id]||sample:sample,target=colourTarget(source,settings),at=now(),next=smoothColour(t.colour,target,t.smoothedAt===null?1000/(c.ambilightFPS||4):at-t.smoothedAt,settings.smoothingMS);t.smoothedAt=at;t.colour=next;
+  if(t.lastSent&&Math.max(...next.rgb.map((n,i)=>Math.abs(n-t.lastSent.rgb[i])))<4&&Math.abs(next.brightness-t.lastSent.brightness)<2&&at-(t.lastWriteAt||0)<5000){t.connected=true;return;}
+  const guard=()=>valid(revision)&&now()-image.at<=1500;
+  try{if(!guard())return;if(devices.streamLight)await devices.streamLight(t.id,t.token,next,{guard});else await devices.streamWiz(t.token,next,{guard});if(!valid(revision))return;t.lastWriteAt=now();t.lastSent={rgb:[...next.rgb],brightness:next.brightness};t.connected=true;t.failures=0;t.nextAttempt=0;t.message='Farbwert bestätigt.';}
+  catch(e){if(!valid(revision))return;if(e.status===409&&/gerade aktualisiert/.test(e.message))return;waitTarget(t,e);}
  }
- function tick(){
-  if(closed||!active||task)return task||Promise.resolve();const revision=epoch,started=now();
-  task=Promise.resolve().then(async()=>{try{
-   const image=frame();if(lastFrameAt===image.at)return;lastFrameAt=image.at;
-   const signature=image.hash;if(!c.demo&&signature&&lastSource?.signature===signature){if(now()-lastSource.at>8000)throw new ServiceError('Logitech-Bild möglicherweise eingefroren. Ambilight angehalten.',503);}else lastSource={signature,at:now()};
-   const result=await analyse(image);await outputSample(result,image,revision);
-  }catch(error){if(!valid(revision))return;if(error.status===409&&/gerade aktualisiert/.test(error.message))return;const text=error instanceof ServiceError?error.message:'Farbauswertung fehlgeschlagen. Ambilight erneut starten.';queueMicrotask(()=>stop({fault:text}));}
-  }).finally(()=>{task=null;schedule(started);});return task;
+ async function cycle(revision){
+  await Promise.all([...targets.values()].map(t=>claim(t,revision)));if(!valid(revision))return;
+  try{let image=frame();if(lastFrameAt===image.at){updatePhase();return;}let result=await analyse(image);if(now()-image.at>1000&&valid(revision)){image=frame();result=await analyse(image);}if(!valid(revision))return;if(now()-image.at>1500)throw new ServiceError('Farbbild nicht aktuell. Warte auf die Kamera.',503);checkFormat(result);
+   lastFrameAt=image.at;sampleColour=result;lastSampleAt=now();latencyMS=Math.max(0,now()-image.at);frameFault=null;frameFailures=0;retryAt=0;await Promise.all([...targets.values()].map(t=>outputTarget(t,result,image,revision)));
+  }catch(e){if(!valid(revision))return;frameFault=e instanceof ServiceError?e.message:'Farbauswertung wird erneut verbunden.';frameFailures++;retryAt=now()+Math.min(8000,750*2**Math.min(frameFailures-1,4));sampler.idle();}
+  updatePhase();
  }
+ function tick(){if(closed||!active||task)return task||Promise.resolve();const revision=epoch,started=now();task=Promise.resolve().then(()=>cycle(revision)).finally(()=>{task=null;schedule(started);});return task;}
  function start(){
-  if(closed)throw new ServiceError('Ambilight beendet.',503);if(startup||stopping||detecting)throw new ServiceError('Ambilight wird gerade umgeschaltet.',409);if(active)return Promise.resolve(snapshot());
-  const error=unavailable();if(error)throw new ServiceError(error,503);if(!calibrated)throw new ServiceError('Zuerst die Leinwand-Ecken speichern.',409);const revision=++epoch;
-  startup=(async()=>{try{
-   await devices.inspect('wiz');if(epoch!==revision||closed)throw new ServiceError('Ambilight-Start abgebrochen.',409);
-   let image=frame(),result=await analyse(image);if(now()-image.at>1000&&epoch===revision&&!closed){image=frame();result=await analyse(image);}checkFormat(result);if(epoch!==revision||closed||now()-image.at>1500)throw new ServiceError('Ambilight-Start abgebrochen oder Kamerabild veraltet.',409);
-   await audit({source:'ambilight',target:{kind:'light',id:'wiz',action:'start'},result:'requested',demo:!!c.demo});
-   if(epoch!==revision||closed)throw new ServiceError('Ambilight-Start abgebrochen.',409);
-   const claim=devices.claimWiz();lease=claim.token;prior=claim.state;active=true;phase='active';lastFrameAt=image.at;lastSource={signature:image.hash,at:now()};lastSent=null;smoothedAt=null;colour={rgb:prior.rgb?.some(n=>n>0)?prior.rgb:result.rgb.some(n=>n>0)?result.rgb:[255,255,255],brightness:prior.on?Math.min(settings.maxBrightness,prior.brightness||settings.maxBrightness):1};
-   await outputSample(result,image,revision);if(!valid(revision))throw new ServiceError('Ambilight-Start abgebrochen.',409);schedule();return snapshot();
-  }catch(error){if(epoch===revision){active=false;phase='fault';message=error.message||'Ambilight konnte nicht starten.';if(lease){try{await devices.streamWiz(lease,prior,{restore:true});}catch{}devices.releaseWiz(lease);lease=null;}sampler.idle();}throw error;}
-  finally{startup=null;}})();return startup;
+  if(closed)throw new ServiceError('Ambilight beendet.',503);if(startup||stopping||detecting)throw new ServiceError('Ambilight wird gerade umgeschaltet.',409);if(active)return Promise.resolve(snapshot());const error=unavailable();if(error)throw new ServiceError(error,503);if(!calibrated)throw new ServiceError('Zuerst die Leinwand-Ecken speichern.',409);if(settings.panels&&!panelAvailable())throw new ServiceError('LSC zuerst mit lokaler IP, VirtualID und Local Key einrichten.',409);
+  const revision=++epoch;
+  startup=Promise.resolve().then(async()=>{await audit({source:'ambilight',target:{kind:'light',id:'wiz',action:'start',panels:settings.panels},result:'requested',demo:!!c.demo});if(epoch!==revision||closed)throw new ServiceError('Ambilight-Start abgebrochen.',409);active=true;phase='waiting';frameFault=null;retryAt=0;frameFailures=0;lastFrameAt=null;targets.clear();for(const id of settings.panels?['wiz','lsc']:['wiz'])targets.set(id,{id,token:null,prior:null,connected:false,message:'Wird verbunden.',colour:null,lastSent:null,lastWriteAt:null,smoothedAt:null,nextAttempt:0,failures:0});await cycle(revision);schedule();return snapshot();}).finally(()=>startup=null);return startup;
  }
+ function release(t){if(!t.token)return;if(devices.releaseLight)devices.releaseLight(t.id,t.token);else devices.releaseWiz(t.token);t.token=null;}
  function stop({restore=true,fault=null,reason='manual'}={}){
   if(stopping)return stopping;epoch++;active=false;clearTimeout(timer);sampler.idle();
-  stopping=(async()=>{await startup?.catch(()=>{});await task?.catch(()=>{});const token=lease,previous=prior;
-   try{if(token&&restore&&previous)await devices.streamWiz(token,previous,{restore:true,guard:()=>!closed&&lease===token});}
-   catch{fault=(fault?fault+' ':'')+'Vorheriger WiZ-Zustand konnte nicht bestätigt werden.';}
-   finally{if(token)devices.releaseWiz(token);lease=null;prior=null;lastSource=null;phase=fault?'fault':'off';message=fault||(reason==='device-manual'?'Manuelle WiZ-Bedienung hat Ambilight beendet.':'Ambilight aus · vorheriger WiZ-Zustand wiederhergestellt.');try{if(token)await audit({source:'ambilight',target:{kind:'light',id:'wiz',action:'stop'},result:fault?'failed-or-unknown':'accepted',demo:!!c.demo});}catch{}}
-   return snapshot();
-  })().finally(()=>stopping=null);return stopping;
+  stopping=Promise.resolve().then(async()=>{await startup?.catch(()=>{});await task?.catch(()=>{});const owned=[...targets.values()].filter(t=>t.token);const results=await Promise.allSettled(owned.map(async t=>{try{if(restore&&t.prior){const options={restore:true,guard:()=>!closed&&!!t.token};if(devices.streamLight)await devices.streamLight(t.id,t.token,t.prior,options);else await devices.streamWiz(t.token,t.prior,options);}}finally{release(t);t.connected=false;}}));if(results.some(r=>r.status==='rejected'))fault=(fault?fault+' ':'')+'Vorheriger Lichtzustand konnte nicht vollständig bestätigt werden.';
+   phase=fault?'fault':'off';message=fault||(reason==='device-manual'?'Manuelle Lichtbedienung hat Ambilight beendet.':'Ambilight aus · vorheriger Lichtzustand wiederhergestellt.');frameFault=null;try{if(owned.length)await audit({source:'ambilight',target:{kind:'light',id:'wiz',action:'stop'},result:fault?'failed-or-unknown':'accepted',demo:!!c.demo});}catch{}return snapshot();
+  }).finally(()=>stopping=null);return stopping;
  }
- return {snapshot,tick,stopForManual(){return stop({restore:false,reason:'device-manual'});},blocked(id){return id==='wiz'&&lease!==null;},
+ function idleRequired(){if(active||startup||stopping||detecting)throw new ServiceError('Ambilight vor dem Kalibrieren ausschalten.',409);if(closed)throw new ServiceError('Ambilight beendet.',503);const e=unavailable();if(e)throw new ServiceError(e,503);}
+ return {snapshot,tick,stopForManual(){return stop({restore:false,reason:'device-manual'});},blocked(id){return active&&targets.has(id);},
   async control(value){if(!value||Array.isArray(value)||Object.keys(value).length!==1||typeof value.enabled!=='boolean')throw new ServiceError('Ambilight ein oder aus wählen.',400);return value.enabled?start():stop();},
-  async configure(value){if(active||startup||stopping||detecting)throw new ServiceError('Ambilight vor dem Kalibrieren ausschalten.',409);if(storageError)throw new ServiceError(storageError,503);let next;try{next=ambilightSettings(value);}catch(e){throw new ServiceError(e.message,400);}save(next);settings=next;calibrated=true;message='Leinwand gespeichert. Ambilight kann jetzt starten.';return snapshot();},
-  async detect(){if(active||startup||stopping||detecting)throw new ServiceError('Ambilight vor dem Erkennen ausschalten.',409);const error=unavailable();if(error)throw new ServiceError(error,503);const image=frame();detecting=true;try{const result=await analyse(image,true);return {version:1,width:result.width,height:result.height,candidates:(Array.isArray(result.candidates)?result.candidates:[]).filter(r=>validScreen(r.roi)&&Number.isFinite(r.confidence)&&r.confidence>=0&&r.confidence<=1).slice(0,6)};}finally{detecting=false;sampler.idle();}},
+  async configure(value){if(active||startup||stopping||detecting)throw new ServiceError('Ambilight vor dem Kalibrieren ausschalten.',409);if(storageError)throw new ServiceError(storageError,503);let next;try{next=ambilightSettings(value);}catch(e){throw new ServiceError(e.message,400);}if(next.panels&&!panelAvailable())throw new ServiceError('LSC zuerst einrichten oder Panels abwählen.',409);save(next);settings=next;calibrated=true;message='Leinwand gespeichert. Ambilight kann jetzt starten.';return snapshot();},
+  async whiteBalance(){idleRequired();if(!calibrated)throw new ServiceError('Zuerst die Leinwand-Ecken speichern.',409);detecting=true;try{const result=await analyse(frame());let gains;try{gains=whiteBalanceFrom(result);}catch(e){throw new ServiceError(e.message,422);}const next=ambilightSettings({...settings,whiteBalance:gains});save(next);settings=next;message='Weißabgleich gespeichert. Weiße Leinwand wird neutralisiert.';return snapshot();}finally{detecting=false;sampler.idle();}},
+  async detect(){idleRequired();const image=frame();detecting=true;try{const result=await analyse(image,true);return {version:1,width:result.width,height:result.height,candidates:(Array.isArray(result.candidates)?result.candidates:[]).filter(r=>validScreen(r.roi)&&Number.isFinite(r.confidence)&&r.confidence>=0&&r.confidence<=1).slice(0,6)};}finally{detecting=false;sampler.idle();}},
   async close(){if(closed)return;await stop({reason:'shutdown'});closed=true;sampler.close();}
  };
 }

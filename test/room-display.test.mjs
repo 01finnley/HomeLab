@@ -12,8 +12,8 @@ import {createApp} from '../server/app.mjs';
 import {createPresence} from '../server/presence.mjs';
 import {demoProviders} from '../server/providers.mjs';
 
-test('room camera path remains finite and visits the three lights on landscape and portrait screens',()=>{
- for(const [width,height] of [[1440,900],[2000,1200],[390,560],[768,800],[844,250]]){const focus=new Set();for(let t=0;t<=ROOM_TOUR_SECONDS;t+=.13){const p=roomTourPose(t,{width,height});for(const v of [...p.eye,...p.target])assert.ok(Number.isFinite(v));assert.ok(p.eye[1]>=65);assert.ok(Math.hypot(...p.eye.map((v,i)=>v-p.target[i]))>100);focus.add(p.focus);}assert.deepEqual([...focus].sort(),['hue','tapo','wiz']);}
+test('room camera path remains finite and visits all four light installations on landscape and portrait screens',()=>{
+ for(const [width,height] of [[1440,900],[2000,1200],[390,560],[768,800],[844,250]]){const focus=new Set();for(let t=0;t<=ROOM_TOUR_SECONDS;t+=.13){const p=roomTourPose(t,{width,height});for(const v of [...p.eye,...p.target])assert.ok(Number.isFinite(v));assert.ok(p.eye[1]>=65);assert.ok(Math.hypot(...p.eye.map((v,i)=>v-p.target[i]))>100);focus.add(p.focus);}assert.deepEqual([...focus].sort(),['hue','lsc','tapo','wiz']);}
 });
 test('room tour has continuous positions and velocities at every shot boundary, including the loop',()=>{
  const dt=.001,subtract=(a,b)=>a.map((v,i)=>(v-b[i])/dt);

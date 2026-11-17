@@ -17,7 +17,7 @@ import {createPresenceRecorder} from './presence-recorder.mjs';
 import {createAmbilight} from './ambilight.mjs';
 import {createShow} from './show.mjs';
 import {guestIdentity} from './guest.mjs';
-const PUBLIC_FILES = new Map([['/ambilight','ambilight.html'],['/ambilight/','ambilight.html'],['/ambilight.js','ambilight.js'],['/ambilight.css','ambilight.css'],['/ambilight-model.mjs','ambilight-model.mjs'],['/','index.html'],['/show','room-display.html'],['/show/','room-display.html'],['/show-model.mjs','show-model.mjs'],['/show-display.mjs','show-display.mjs'],['/room','room-display.html'],['/room/','room-display.html'],['/room-display.js','room-display.js'],['/room-display.css','room-display.css'],['/room-tour.mjs','room-tour.mjs'],['/room-fog.mjs','room-fog.mjs'],['/editor','editor.html'],['/editor/','editor.html'],['/editor.css','editor.css'],['/editor.js','editor.js'],['/editor-model.mjs','editor-model.mjs'],['/live','live.html'],['/live/','live.html'],['/live.css','live.css'],['/live-boot.js','live-boot.js'],['/live.js','live.js'],['/live-data.mjs','live-data.mjs'],['/devices-data.mjs','devices-data.mjs'],['/devices-ui.mjs','devices-ui.mjs'],['/camera-ui.mjs','camera-ui.mjs'],['/camera-model.mjs','camera-model.mjs'],['/camera.css','camera.css'],['/presence-journal-ui.mjs','presence-journal-ui.mjs'],['/presence-journal.css','presence-journal.css'],['/presence-ui.mjs','presence-ui.mjs'],['/devices-scene.mjs','devices-scene.mjs'],['/room-model.mjs','room-model.mjs'],['/room-renderer.mjs','room-renderer.mjs'],['/live-scene.mjs','live-scene.mjs'],['/observer-data.mjs','observer-data.mjs'],['/camera-flight.mjs','camera-flight.mjs'],['/file-galaxy.mjs','file-galaxy.mjs'],['/folder-branches.mjs','folder-branches.mjs'],['/file-universe.mjs','file-universe.mjs'],['/atlas-data.mjs','atlas-data.mjs'],['/story.mjs','story.mjs'],['/boot.js','boot.js'],['/app.js','app.js'],['/startup.mjs','startup.mjs'],['/navigation.mjs','navigation.mjs'],['/insights.mjs','insights.mjs'],['/energy-ui.mjs','energy-ui.mjs'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
+const PUBLIC_FILES = new Map([['/camera-feed.mjs','camera-feed.mjs'],['/ambilight','ambilight.html'],['/ambilight/','ambilight.html'],['/ambilight.js','ambilight.js'],['/ambilight.css','ambilight.css'],['/ambilight-model.mjs','ambilight-model.mjs'],['/','index.html'],['/show','room-display.html'],['/show/','room-display.html'],['/show-model.mjs','show-model.mjs'],['/show-display.mjs','show-display.mjs'],['/room','room-display.html'],['/room/','room-display.html'],['/room-display.js','room-display.js'],['/room-display.css','room-display.css'],['/room-tour.mjs','room-tour.mjs'],['/room-fog.mjs','room-fog.mjs'],['/editor','editor.html'],['/editor/','editor.html'],['/editor.css','editor.css'],['/editor.js','editor.js'],['/editor-model.mjs','editor-model.mjs'],['/live','live.html'],['/live/','live.html'],['/live.css','live.css'],['/live-boot.js','live-boot.js'],['/live.js','live.js'],['/live-data.mjs','live-data.mjs'],['/devices-data.mjs','devices-data.mjs'],['/devices-ui.mjs','devices-ui.mjs'],['/camera-ui.mjs','camera-ui.mjs'],['/camera-model.mjs','camera-model.mjs'],['/camera.css','camera.css'],['/presence-journal-ui.mjs','presence-journal-ui.mjs'],['/presence-journal.css','presence-journal.css'],['/presence-ui.mjs','presence-ui.mjs'],['/devices-scene.mjs','devices-scene.mjs'],['/room-model.mjs','room-model.mjs'],['/room-renderer.mjs','room-renderer.mjs'],['/live-scene.mjs','live-scene.mjs'],['/observer-data.mjs','observer-data.mjs'],['/camera-flight.mjs','camera-flight.mjs'],['/file-galaxy.mjs','file-galaxy.mjs'],['/folder-branches.mjs','folder-branches.mjs'],['/file-universe.mjs','file-universe.mjs'],['/atlas-data.mjs','atlas-data.mjs'],['/story.mjs','story.mjs'],['/boot.js','boot.js'],['/app.js','app.js'],['/startup.mjs','startup.mjs'],['/navigation.mjs','navigation.mjs'],['/insights.mjs','insights.mjs'],['/energy-ui.mjs','energy-ui.mjs'],['/style.css','style.css'],['/favicon.svg','favicon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/apple-touch-icon.png','apple-touch-icon.png']]);
 export function createApp(c, providers, {automatic=true,devices:deviceService=null,cameras:cameraService=null,journal:journalService=null,show:showService=null}={}) {
   let energy=null,energyFailure=null,disposed=false,monitorTimer=null;
   try{energy=new EnergyStore({directory:c.energyDirectory,timeZone:c.energyZone,poll:Math.max(c.poll,c.energyPoll),retention:c.energyRetention});if(c.demo)seedDemoEnergy(energy);}catch(err){energy?.close();energy=null;energyFailure=err.code?'Energiespeicher nicht verfügbar. Datenordner und Schreibrechte prüfen.':err.message;}
@@ -102,45 +102,43 @@ export function createApp(c, providers, {automatic=true,devices:deviceService=nu
       // Do not trust forwarded headers; connect directly or configure a firewall-protected TLS proxy.
       if(req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site']))throw new ServiceError('Fremder Browser-Ursprung gesperrt.',403);
       if(req.headers.origin && ![`http://${host}`,`https://${host}`].includes(req.headers.origin))throw new ServiceError('Fremder Ursprung gesperrt.',403);
-      if(rate.size>1024)rate.clear();
-      const count=rate.get(ip)||{time:Date.now(),n:0};
-      if(Date.now()-count.time>60000){count.time=Date.now();count.n=0;}
-      count.n++;rate.set(ip,count);
-      if(count.n>180)throw new ServiceError('Zu viele Anfragen. Eine Minute warten.',429);
-      const url=new URL(req.url,`http://${host}`);
-      const route=url.pathname;
+      const url=new URL(req.url,`http://${host}`),route=url.pathname;
+      const cameraFrame=req.method==='GET'&&/^\/api\/cameras\/(tablet|usb)\/frame$/.test(route),asset=req.method==='GET'&&PUBLIC_FILES.has(route);
+      if(!asset){if(rate.size>1024)rate.clear();const key=ip+(cameraFrame?':frames':':api'),count=rate.get(key)||{time:Date.now(),n:0};if(Date.now()-count.time>60000){count.time=Date.now();count.n=0;}count.n++;rate.set(key,count);if(count.n>(cameraFrame?900:180))throw new ServiceError('Zu viele Anfragen. Eine Minute warten.',429);}
       if(req.method==='GET'&&PUBLIC_FILES.has(route)){
         const file=PUBLIC_FILES.get(route), content=fs.readFileSync(path.join(c.root,'public',file));
         res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':/\.m?js$/.test(file)?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.png')?'image/png':file.endsWith('.webmanifest')?'application/manifest+json':'image/svg+xml'});res.end(content);return;
       }
       if(req.method==='GET'&&route==='/api/ambilight'){if(url.search)throw new ServiceError('Keine Ambilight-Parameter erforderlich.',400);return send(res,200,ambilight.snapshot());}
-      if(req.method==='POST'&&['/api/ambilight/control','/api/ambilight/settings','/api/ambilight/detect'].includes(route)){
+      if(req.method==='POST'&&['/api/ambilight/control','/api/ambilight/settings','/api/ambilight/detect','/api/ambilight/white'].includes(route)){
         if(url.search)throw new ServiceError('Keine Ambilight-Parameter erforderlich.',400);
         if(req.headers['x-csrf-token']!==csrf||!req.headers.origin)throw new ServiceError('Sicherheits-Token und eigener Ursprung erforderlich.',403);
         if(!req.headers['content-type']?.startsWith('application/json'))throw new ServiceError('JSON erforderlich.',415);
         const value=await body(req);
+        if(route.endsWith('/white')){if(!value||Array.isArray(value)||Object.keys(value).length)throw new ServiceError('Keine Weißabgleich-Parameter erforderlich.',400);return send(res,200,await ambilight.whiteBalance());}
         if(route.endsWith('/detect')){if(!value||Array.isArray(value)||Object.keys(value).length)throw new ServiceError('Keine Erkennungsparameter erforderlich.',400);return send(res,200,await ambilight.detect());}
         if(route.endsWith('/settings')){audit({ip,target:{kind:'ambilight',action:'calibrate'},result:'requested',demo:c.demo});return send(res,200,await ambilight.configure(value));}
         return send(res,200,await ambilight.control(value));
       }
       if(req.method==='GET'&&route==='/api/show'){if(url.search)throw new ServiceError('Keine Showparameter erforderlich.',400);return send(res,200,await show.get());}
-      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.22.0',energy:energyMeta(),services:c.services||[],requestTimeout:c.timeout*5+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
+      if(req.method==='GET'&&route==='/api/bootstrap')return send(res,200,{version:'0.23.0',energy:energyMeta(),services:c.services||[],requestTimeout:c.timeout*5+10000,csrf,demo:c.demo,poll:c.poll,actions:c.actions,hardPower:c.hardPower,pveActions:c.pveActions,insecureTLS:c.insecureTLS,idracHost:c.idracHost,pveURL:c.pveURL.origin});
       if(route==='/api/devices'&&req.method==='GET'){if(url.search)throw new ServiceError('Keine Geräteparameter erforderlich.',400);return send(res,200,await devices.snapshot());}
       if(route==='/api/devices/control'&&req.method==='POST'){
         if(url.search)throw new ServiceError('Keine Geräteparameter erforderlich.',400);
         if(req.headers['x-csrf-token']!==csrf||!req.headers.origin)throw new ServiceError('Sicherheits-Token und eigener Ursprung erforderlich. Seite neu laden.',403);
         if(!req.headers['content-type']?.startsWith('application/json'))throw new ServiceError('JSON erforderlich.',415);
         const b=await body(req),record=(cmd,result)=>audit({ip,target:{kind:'light',...cmd},result,demo:c.demo});
-        if(b?.id==='wiz')await ambilightStopForManual();
+        if(b?.id==='wiz'||b?.id==='lsc'&&ambilight.snapshot().settings.panels)await ambilightStopForManual();
         presence.manual();
         return send(res,200,await devices.control(b,{before:cmd=>record(cmd,'requested'),after:record}));
       }
       if(req.method==='GET'&&route==='/api/cameras'){if(url.search)throw new ServiceError('Keine Kameraparameter erforderlich.',400);return send(res,200,cameras.snapshot());}
       const cameraMatch=/^\/api\/cameras\/(tablet|usb)\/(frame|stream)$/.exec(route);
       if(req.method==='GET'&&cameraMatch){
-        const [,id,kind]=cameraMatch,keys=[...url.searchParams.keys()];if(keys.length>1||keys.some(k=>!['at','delay'].includes(k))||new Set(keys).size!==keys.length||kind==='stream'&&keys.includes('at'))throw new ServiceError('Ungültige Kameraparameter.',400);
-        const value=keys.length?url.searchParams.get(keys[0]):null;if(value!==null&&!/^\d+(?:\.\d{1,3})?$/.test(value))throw new ServiceError('Ungültiger Kamera-Zeitpunkt.',400);
-        const at=keys.includes('at')?Number(value):null,delay=keys.includes('delay')?Number(value):0;
+        const [,id,kind]=cameraMatch,keys=[...url.searchParams.keys()];
+        if(keys.length>2||keys.some(k=>!['at','delay','v'].includes(k))||new Set(keys).size!==keys.length||keys.includes('at')&&keys.includes('delay')||kind==='stream'&&(keys.includes('at')||keys.includes('v')))throw new ServiceError('Ungültige Kameraparameter.',400);
+        for(const key of keys){const value=url.searchParams.get(key);if(!/^\d+(?:\.\d{1,3})?$/.test(value)||!Number.isFinite(Number(value)))throw new ServiceError('Ungültiger Kamera-Zeitpunkt.',400);if(key==='v'&&(!Number.isSafeInteger(Number(value))||Number(value)<0))throw new ServiceError('Ungültige Bildrevision.',400);}
+        const at=keys.includes('at')?Number(url.searchParams.get('at')):null,delay=keys.includes('delay')?Number(url.searchParams.get('delay')):0;
         if(delay>30||at!==null&&(!Number.isSafeInteger(at)||at<0))throw new ServiceError('Maximal 30 Sekunden Rückblick verfügbar.',400);
         res.setHeader('Cross-Origin-Resource-Policy','same-origin');res.setHeader('Cache-Control','no-store, private, max-age=0');
         if(kind==='frame'){const frame=cameras.image(id,{at,delay});res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':frame.jpeg.length,'X-Frame-Time':String(frame.at)});res.end(frame.jpeg);return;}
@@ -253,7 +251,7 @@ export function createApp(c, providers, {automatic=true,devices:deviceService=nu
       if(req.method==='GET'&&route==='/api/diagnostics'){
         const snapshot=await status();
         res.setHeader('Content-Disposition','attachment; filename="idrac-diagnostics.json"');
-        return send(res,200,{version:'0.22.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
+        return send(res,200,{version:'0.23.0',exportedAt:new Date().toISOString(),demo:c.demo,...snapshot});
       }
       if(req.method==='GET'&&route==='/api/audit'){
         const lines=fs.existsSync(auditFile)?fs.readFileSync(auditFile,'utf8').trim().split('\n').filter(Boolean).slice(-40).map(x=>JSON.parse(x)):[];

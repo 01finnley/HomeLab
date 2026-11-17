@@ -2,8 +2,8 @@
 // Height and furniture details are estimated from photographs. Model units are centimetres.
 export const roomLayout=Object.freeze({width:320,depth:360,floor:-130,ceiling:120,knee:-20,measured:true,window:{x:-103,z:-181},door:{x:-123,z:181},bed:{x:53,z:-122,rotation:90,length:200,width:100},desk:{x:-27,z:147},screen:{x:-157,z:0},shelf:{x:94,z:157},camera:{x:126,z:147,yaw:-13}});
 export const roomCameraAnchors=Object.freeze({tablet:{x:126,y:-3.5,z:145,radius:8},usb:{x:103,y:-1,z:147,radius:8}});
-export const roomAnchors=Object.freeze({wiz:{x:-145,y:-119,z:70,radius:10},hue:{x:-38,y:116,z:-35,radius:27},tapo:{x:-22,y:63,z:-5,radius:14}});
-export function roomLighting(nodes){return ['wiz','tapo','hue'].map(id=>{const n=nodes.find(n=>n.deviceID===id),active=!!n?.light&&Array.isArray(n.color);return {id,on:active,color:active?n.color.map(v=>v/255):[0,0,0],level:active?(n.brightness??50)/100:0};});}
+export const roomAnchors=Object.freeze({lsc:{x:-124,y:-75,z:0,radius:18},wiz:{x:-145,y:-119,z:70,radius:10},hue:{x:-38,y:116,z:-35,radius:27},tapo:{x:-22,y:63,z:-5,radius:14}});
+export function roomLighting(nodes){return ['wiz','tapo','hue','lsc'].map(id=>{const n=nodes.find(n=>n.deviceID===id),active=!!n?.light&&Array.isArray(n.color);return {id,on:active,color:active?n.color.map(v=>v/255):[0,0,0],level:active?(n.brightness??50)/100:0};});}
 export function buildRoomModel(nodes,{ceiling=true,quality='auto'}={}){
  const solids=[],glass=[],edges=[],objects=[],lights=roomLighting(nodes),light=id=>lights.find(l=>l.id===id),base=-130;
  const normal=(a,b,c)=>{const u=b.map((v,i)=>v-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],d=Math.hypot(...n)||1;return n.map(x=>x/d);};
@@ -79,6 +79,9 @@ export function buildRoomModel(nodes,{ceiling=true,quality='auto'}={}){
  objects.push({id:'media-console',center:[-140,-104,0],size:[38,52,140]});box(null,-140,-129,0,38,2.5,140,white);box(null,-140,-79,0,38,3,140,white);for(const z of [-70,0,70])box(null,-140,-104,z,38,50,2.5,white);box(null,-158,-104,0,2,50,140,[.55,.58,.6]);
  box('console-door',-120,-104,35,2,46,66,[.7,.72,.73]);box(null,-118.5,-87,35,1,1.5,23,[.42,.45,.48]);box(null,-140,-104,-35,38,2,69,white);
  for(const y of [-117,-93])box('media-device',-134,y,-35,23,8,51,dark,{outline:false});box('soundbar',-137,-74,0,11,7,111,dark);ellipsoid('speaker',-137,-74,61,5,5,5,dark,1,12,6);
+ // Six 12 cm panels lie in one row in front of the soundbar, as photographed.
+ const panels=light('lsc'),panelColor=panels.on?panels.color:[.19,.22,.25];
+ for(let i=0;i<6;i++){const z=-32.5+i*13;box('lsc-panel-base-'+i,-124,-76.4,z,12,1.4,12,[.68,.7,.72]);box('lsc-panel-'+i,-124,-75.5,z,11.2,.5,11.2,panelColor,{emission:panels.on?.6+Math.sqrt(panels.level)*1.9:0,outline:false});}
  // Smaller rug and office chair keep the real 1.8–2 m circulation space readable.
  box('rug',37,-129,24,95,1,156,[.40,.38,.37],{outline:false});for(let z=-49;z<99;z+=8)line([-9,-128.3,z],[83,-128.3,z],[.44,.42,.4]);
  ellipsoid('chair-seat',-23,-84,79,27,5,25,dark);box('chair-back',-23,-55,98,50,57,8,[.09,.11,.14]);box(null,-23,-111,79,4,36,4,[.4,.43,.46]);

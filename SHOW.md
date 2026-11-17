@@ -1,3 +1,11 @@
+# v0.23 · Panels und Wiederverbindungsstatus
+
+Raumkino und Show kennen jetzt die sechs LSC-Panels als Reihe vor der Soundbar unter der Leinwand. Die Kamerafahrt besucht die neue Lichtgruppe; die Show-Seite „Lichtstimmung“ enthält eine vierte Farbanzeige. Erst echte aktuelle Gerätedaten ergeben eine Livefarbe, andernfalls bleiben die Panels neutral und als unbekannt markiert. Details: [LSC.md](LSC.md).
+
+Bei eingeschaltetem Ambilight zeigt die Show auch den Wiederverbindungsstatus. Ein Kamera-/Lichtausfall schaltet den gewünschten Modus nicht ab. Mit eingerichteten Panels werden oberer und unterer Leinwandbereich getrennt ausgewertet. Uhrzeit, Präsenz, Wetter, Sonnenzeiten, Systemwerte, Stadttexte und eigene Inhalte bleiben erhalten.
+
+---
+
 # Neue Show-Ansichten in v0.22
 
 Zusätzlich zu Raumkino, Wetter, Raumüberblick, Viersen und eigenen Texten gibt es:

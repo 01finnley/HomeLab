@@ -1,6 +1,6 @@
 {
   "name": "idrac-management",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "type": "module",
   "description": "Local iDRAC7 and Proxmox control dashboard",
@@ -32,6 +32,9 @@
     "presence:record:check": "node scripts/presence-record-check.mjs",
     "show": "node scripts/open-live.mjs --show",
     "room": "node scripts/open-live.mjs --room",
-    "ambilight:setup": "node scripts/ambilight-setup.mjs"
+    "ambilight:setup": "node scripts/ambilight-setup.mjs",
+    "lsc:setup": "node scripts/lsc-setup.mjs",
+    "lsc:check": "node scripts/lsc-check.mjs",
+    "lsc:discover": "node scripts/lsc-discover.mjs"
   }
 }

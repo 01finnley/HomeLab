@@ -5,7 +5,7 @@ import Vision
 
 let args=CommandLine.arguments
 func output(_ value:[String:Any]){if let data=try? JSONSerialization.data(withJSONObject:value,options:[.sortedKeys]){FileHandle.standardOutput.write(data);FileHandle.standardOutput.write(Data([10]))}}
-if args.contains("--self-test"){output(["ok":true,"capture":false,"analysis":"Core Image + Vision"]);exit(0)}
+if args.contains("--self-test"){output(["ok":true,"capture":false,"analysis":"Core Image + Vision","gridVersion":2]);exit(0)}
 let context=CIContext(options:[.cacheIntermediates:false]),space=CGColorSpace(name:CGColorSpace.sRGB)!
 func point(_ p:[String:Double],_ bounds:CGRect)->CIVector{return CIVector(x:bounds.minX+(p["x"] ?? 0)*bounds.width,y:bounds.minY+(1-(p["y"] ?? 0))*bounds.height)}
 func evaluate(_ r:[String:Any])->[String:Any]{
@@ -20,7 +20,7 @@ func evaluate(_ r:[String:Any])->[String:Any]{
  var sum=[Double](repeating:0,count:3),count=0,totalLuma=0.0
  for i in stride(from:0,to:pixels.count,by:4){let rgb=(0..<3).map{Double(pixels[i+$0])/255};totalLuma += rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;if (rgb.max() ?? 0)<0.04{continue};for k in 0..<3{sum[k] += pow(rgb[k],2.2)};count+=1}
  let rgb=sum.map{count==0 ? 0 : Int((pow($0/Double(count),1/2.2)*255).rounded())}
- var result:[String:Any]=["ok":true,"rgb":rgb,"luma":totalLuma/2560,"coverage":Double(count)/2560,"width":Int(bounds.width),"height":Int(bounds.height)]
+ var result:[String:Any]=["ok":true,"rgb":rgb,"luma":totalLuma/2560,"coverage":Double(count)/2560,"width":Int(bounds.width),"height":Int(bounds.height),"gridVersion":2,"gridWidth":64,"gridHeight":40,"pixels":Data(pixels).base64EncodedString()]
  if r["detect"] as? Bool == true {
   let request=VNDetectRectanglesRequest();request.maximumObservations=12;request.minimumAspectRatio=0.3;request.maximumAspectRatio=0.9;request.minimumSize=0.2;request.minimumConfidence=0.4;request.quadratureTolerance=40
   do{try VNImageRequestHandler(ciImage:image,options:[:]).perform([request]);let candidates=(request.results ?? []).filter{$0.boundingBox.width>0.25 && $0.boundingBox.height>0.15}.sorted{a,b in a.boundingBox.width*a.boundingBox.height*Double(a.confidence)>b.boundingBox.width*b.boundingBox.height*Double(b.confidence)}.prefix(6)

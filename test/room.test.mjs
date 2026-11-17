@@ -16,8 +16,8 @@ test('room reflections follow reported light states and unknown, off or stale li
  const off=n.map(v=>({...v,light:false})),dark=buildRoomModel(off);assert.ok(dark.lights.every(l=>l.level===0&&l.color.every(x=>x===0)));assert.ok(dark.solids.length>0);
 });
 test('ceiling is removable without losing the room or any controllable light; cosmic view remains available',()=>{
- const n=nodes(),before=JSON.stringify(n),g=devicesGeometry(n,{roomCeiling:false});assert.ok(g.room);assert.equal(g.entities.length,3);assert.ok(!g.room.objects.some(o=>o.id==='cloud'));
- const cosmic=devicesGeometry(n,{roomMode:'cosmos',count:1200});assert.equal(cosmic.room,undefined);assert.equal(cosmic.entities.length,3);assert.ok(cosmic.lines.length>0);assert.equal(JSON.stringify(n),before);
+ const n=nodes(),before=JSON.stringify(n),g=devicesGeometry(n,{roomCeiling:false});assert.ok(g.room);assert.equal(g.entities.length,4);assert.ok(!g.room.objects.some(o=>o.id==='cloud'));
+ const cosmic=devicesGeometry(n,{roomMode:'cosmos',count:1200});assert.equal(cosmic.room,undefined);assert.equal(cosmic.entities.length,4);assert.ok(cosmic.lines.length>0);assert.equal(JSON.stringify(n),before);
 });
 test('room rendering restores depth and blend state and disposes its graphics resources',()=>{
  const calls=[],gl=new Proxy({getShaderParameter:()=>true,getProgramParameter:()=>true,getAttribLocation:()=>0,getUniformLocation:()=>0,createShader:()=>({}),createProgram:()=>({}),createBuffer:()=>({}),SRC_ALPHA:1,ONE:2,ONE_MINUS_SRC_ALPHA:3,DEPTH_TEST:4}, {get(t,k){return k in t?t[k]:(...args)=>calls.push([k,...args]);}});

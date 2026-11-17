@@ -1,3 +1,13 @@
+# v0.23 · 05.11.2026
+
+- Kräftige, sättigungsgewichtete Bildakzente statt ausschließlichem Farbdurchschnitt; neutraler Weißabgleich, HSV-Sättigung, obere/untere Bildzone. Bestehende Einstellungen werden kompatibel ergänzt.
+- Gewünschter Ambilight-Zustand bleibt bei Ausfällen erhalten. Begrenztes Wiederverbinden, keine veralteten Farbbefehle; unveränderte Bilder beenden den Modus nicht. Manuelle Steuerung behält Vorrang.
+- Robuste fortlaufende Browser-JPEGs mit Revision, Timeout, Retry und Sichtbarkeitssteuerung. Eigenes begrenztes Bildabrufbudget; MJPEG-Endpunkt bleibt verfügbar. Aufnahme und Erkennung unverändert.
+- Optionaler lokaler LSC-/Tuya-Adapter mit persistentem Helfer, Statusprüfung vor Schreiben, Unterstützung des Standard-RGB-Profils 20/21/24 und getrennten Leinwand-Zonen. Schlüssel nur serverseitig/stdin. Fehlende Einrichtung bleibt unbekannt. Kein tatsächlicher Panel-Erfolg ohne Local Key behauptet.
+- Sechs Panels vor der Soundbar im Raum, eigene Kamerafahrt, Geräte- und Showanzeige mit tatsächlicher gemeldeter Farbe. Alle bisherigen Funktionen erhalten.
+
+---
+
 # v0.22 · 02.11.2026
 
 - Beamer-Ambilight unter /ambilight: ausschließlich Logitech-USB → WiZ, mit vierpunktiger, perspektivischer Leinwandkalibrierung und einer Startvorlage aus dem bereitgestellten Foto.

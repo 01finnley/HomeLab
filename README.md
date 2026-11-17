@@ -1,3 +1,13 @@
+# iDrac_management v0.23 · kräftigere Leinwandfarben und stabile Kameraansichten
+
+Neue lokale Farbauswahl mit kräftigen Bildakzenten, Weißabgleich gegen Kamerafarbstiche und getrennten Zonen für WiZ und optional LSC-Panels. Kurze Kamera-/Lichtausfälle lassen den gewünschten Modus eingeschaltet; neue Versuche erfolgen automatisch, ohne alte Farbbefehle nachzuspielen. Browserkameras verwenden endliche, fortlaufend aktualisierte Einzelbilder und verbinden nach Fehlern oder Neuladen erneut. Aufnahme und Erkennung bleiben unabhängig.
+
+Die sechs LSC-Panels stehen im Zimmermodell vor der Soundbar unter der Leinwand und sind in Devices, Raumkino und Show eingebunden. **Ohne bestätigte Verbindung bleiben ihre Werte unbekannt.** Beim Nutzer liegt derzeit nur die VirtualID vor; lokale IP und Local Key fehlen noch. Keine reale Panel-Steuerung wird behauptet. [LSC einrichten](LSC.md).
+
+Auf dem **Mac mini auch von v0.22 `npm run ambilight:setup` erneut ausführen**, dann neu starten. Alte `.env`, `certs/` und gesamten `data/`-Ordner behalten. Bisherige Helfer bei einem neuen Projektordner dort neu einrichten. [Update](UPGRADE.md) · [Ambilight/Weißabgleich](AMBILIGHT.md) · [Prüfungen](VALIDATION.md). Alle bisherigen Management-, Energie-, Dateien-/Editor-, Kamera-, Audio-, Journal- und Show-Funktionen sind enthalten.
+
+---
+
 # Neu in v0.22
 
 **[Mac-mini-Update](UPGRADE.md)** · **[Beamer-Ambilight](AMBILIGHT.md)** · **[Showmodus](SHOW.md)**

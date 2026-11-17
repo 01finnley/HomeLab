@@ -53,6 +53,10 @@ test('camera images/stream use LAN, Host, Origin, no-store and fixed IDs; shutdo
  const frame=await fetch(base+'/api/cameras/tablet/frame?delay=30');assert.equal(frame.status,200);assert.equal(frame.headers.get('content-type'),'image/jpeg');assert.equal(frame.headers.get('cross-origin-resource-policy'),'same-origin');assert.ok(frame.headers.get('cache-control').includes('no-store'));assert.deepEqual(Buffer.from(await frame.arrayBuffer()),jpeg);
  for(const query of ['delay=31','delay=-1','at=2&delay=1','url=http://example.org','delay=0&delay=1'])assert.equal((await fetch(base+'/api/cameras/tablet/frame?'+query)).status,400);
  assert.equal((await fetch(base+'/api/cameras/tablet/frame?at=1')).status,410);assert.equal((await fetch(base+'/api/cameras/other/frame')).status,404);assert.equal((await fetch(base+'/api/cameras/tablet/frame',{headers:{Origin:'http://evil.invalid'}})).status,403);
+ // Finite browser frames have their own bounded budget and never consume action requests.
+ for(let i=0;i<190;i++){const r=await fetch(base+'/api/cameras/tablet/frame?v='+i);assert.equal(r.status,200);await r.arrayBuffer();}
+ assert.equal((await fetch(base+'/api/cameras')).status,200);
+ for(const query of ['v=-1','v=NaN','v=1&v=2','v=9007199254740992','at=2&delay=1&v=3'])assert.equal((await fetch(base+'/api/cameras/tablet/frame?'+query)).status,400);
  const control=new AbortController(),stream=await fetch(base+'/api/cameras/tablet/stream',{signal:control.signal});assert.equal(stream.status,200);assert.ok(stream.headers.get('content-type').startsWith('multipart/'));const reader=stream.body.getReader();const chunk=await reader.read();assert.ok(chunk.value.length>0);control.abort();await new Promise(r=>setTimeout(r,20));
  const clients=[];for(let i=0;i<4;i++){const abort=new AbortController();const response=await fetch(base+'/api/cameras/tablet/stream',{signal:abort.signal});assert.equal(response.status,200);clients.push(abort);}
  assert.equal((await fetch(base+'/api/cameras/usb/stream')).status,429);for(const abort of clients)abort.abort();

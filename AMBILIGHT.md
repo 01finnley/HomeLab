@@ -1,68 +1,58 @@
-# Beamer-Ambilight · v0.22
+# Beamer-Ambilight · v0.23
 
-**`/ambilight`** verbindet den Bildbereich deiner Leinwand mit **ausschließlich der WiZ-Kette**. Als Quelle dient fest die vorhandene **Logitech-USB-Kamera am Mac mini**. Tapo und Hue werden nicht synchronisiert.
+`/ambilight` wertet die vorhandene Logitech-Kamera am **Mac mini** aus. Standardmäßig folgt ausschließlich die WiZ-Kette. Optional lassen sich eingerichtete LSC-Panels als zweite Bildzone hinzunehmen. Tapo und Hue werden nicht synchronisiert.
 
-## Einrichtung auf dem Mac mini
+## Update und Einrichtung
 
-Deine bisherigen Kamera- und WiZ-Einstellungen weiterverwenden. Logitech muss wie bisher ausgewählt, freigegeben und erreichbar sein: `PRESENCE_USB_ENABLED=true`, bestehende `PRESENCE_USB_DEVICE_UID`, `CAMERA_VIEW_ENABLED=true` (oder wie bisher über aktivierte Präsenz). WiZ benötigt `DEVICES_ENABLED=true` und `DEVICES_ACTIONS_ENABLED=true`. Keine Passwörter im Browser eingeben.
+Bisherige `.env`, `certs/` und gesamten `data/`-Ordner übernehmen. Logitech muss wie bisher ausgewählt/freigegeben sein, Kameraansicht und WiZ-Aktionen müssen bereits erlaubt sein. Keine neuen Kamerafreigaben durch den Farbhelfer.
 
-Im neuen Projektordner **auf dem Mac mini** einmal ausführen:
+**Auch von v0.22 unbedingt auf dem Mac mini neu bauen:**
 
 ```sh
 npm run ambilight:setup
+npm start
 ```
 
-Dieser zusätzliche, kleine Swift-Helfer verarbeitet Bilder ausschließlich im Arbeitsspeicher. Er öffnet weder Kamera noch Mikrofon und braucht keine weitere Aufnahmeberechtigung. Die bestehenden Command Line Tools reichen. Er muss auf dem Mac mini gebaut werden; MacBook-Binärdateien sind nicht in der ZIP enthalten.
+Der neue Helfer liefert ein kleines entzerrtes Farbraster für die lokale Auswertung. Er öffnet selbst keine Kamera und kein Mikrofon. Ein alter v0.22-Helfer wird mit einer sichtbaren Update-Meldung abgewiesen. MacBook-Binärdateien/Umgebungen nicht kopieren. Bei einem neuen Ordner die bisherigen Helfer nach [UPGRADE.md](UPGRADE.md) ebenfalls dort einrichten.
 
-Danach den Node-Server neu starten und `/ambilight` öffnen, beispielsweise `http://10.0.10.7:3100/ambilight`, sofern dies weiterhin die freigegebene Mac-mini-Adresse ist. Einstieg auch in Devices → Ambilight oder im Logitech-Kamerafenster. Die Browseransicht funktioniert vom Tablet und Handy aus; die Auswertung läuft auf dem Mac mini.
+## Gegen den blauen Farbstich
 
-## Leinwand auswählen
+1. `/ambilight` öffnen und den Modus ausschalten. Die vier Punkte an die **inneren Leinwand-Ecken** ziehen, ohne Wand, Panels oder Fußleisten im Ausschnitt. Nummerierte Punkte funktionieren per Touch und Pfeiltasten; Shift verschiebt gröber. Die Foto-Vorlage ist nur eine Startauswahl, die Rechteckerkennung nur ein Vorschlag.
+2. **Farbauswahl: Kräftige Bildakzente** verwenden. Anders als der globale Durchschnitt priorisiert sie ähnliche Farbtöne mit hoher Sättigung und blendet schwache graublaue Hintergrundanteile aus. Weiß bleibt weiß, Schwarz dimmt ohne einen weißen Farbblitz. Für eine ruhigere Gesamtmischung bleibt „Ruhiger Durchschnitt“ verfügbar.
+3. Auswahl speichern. Ein **vollständig weißes Bild** auf dem Beamer zeigen und **Weißabgleich aufnehmen** drücken. Die Korrektur stammt aus der Logitech-Kamera, nicht aus einem Handyfoto. Starke farbige Raumbeleuchtung kann die Messung beeinflussen; Kamera/Beamer danach unverändert lassen. Bei dunklem oder überbelichtetem Bild wird die Messung abgewiesen.
+4. Danach mit roten, grünen und blauen Testbildern prüfen. Farbstärke bei Bedarf etwa 145–165 %, Übergänge 150 oder 350 ms. Eine farbige Szene zum Weißabgleich würde eine falsche Korrektur speichern; mit „Zurücksetzen“ und anschließendem Speichern entfernen.
 
-1. Logitech-Bild abwarten. Für eine ruhige Einrichtung lässt sich die Vorschau mit **Bild anhalten** einfrieren. Die spätere Synchronisierung verwendet trotzdem stets aktuelle Kamerabilder.
-2. Die vier nummerierten Punkte an die **inneren Ecken** des schwarzen Leinwandrands ziehen: oben links → oben rechts → unten rechts → unten links. Der helle Bildbereich gehört innerhalb die Auswahl.
-3. **Foto-Vorlage** übernimmt eine ungefähre Startauswahl aus deinem am 02.11.2026 bereitgestellten Foto. Sie ist keine Messung der aktuellen Kameraposition. Bei geänderter Blickrichtung die Punkte nachstellen.
-4. **Leinwand erkennen** bietet, wenn möglich, Rechtecke aus der lokalen Bilderkennung an. Prüfe den Vorschlag vor dem Speichern. Bei verdeckten Rändern, dunklem Bild oder konkurrierenden Rechtecken wie dem Fenster kann die Erkennung scheitern oder das falsche Rechteck vorschlagen. Dein Foto mit der teilweise verdeckten unteren rechten Ecke lieferte keinen sicheren automatischen Treffer; die Foto-Vorlage und manuelle Ecken funktionieren unabhängig davon.
-5. Helligkeit, Übergänge und Farbstärke einstellen, **Leinwand & Einstellungen speichern**. Dann den Ambilight-Schalter einschalten.
+Die Webcam hat Belichtung, Weißabgleich und ein eigenes Farbprofil. Die Lösung ersetzt keine direkte digitale Bildabnahme vom Beamer. Ein stark überwiegend blaues Bild kann auch im Akzentmodus blau bleiben; die Auswahl erfindet kein andersfarbiges Objekt.
 
-Auf einem Rechner lassen sich die Ecken auch mit Pfeiltasten verschieben, mit Shift in größeren Schritten. Auf Handy/Tablet direkt an den nummerierten Punkten ziehen. Die Auswahl darf sich nicht kreuzen und muss eine sinnvolle Fläche umfassen. Sie wird lokal und privat in `data/ambilight.json` gespeichert (chmod 600); Demo-Einstellungen liegen separat in `data/demo-ambilight.json`.
+## Regler
 
-Nach dem Versetzen der Kamera neu kalibrieren. Ein deutlich geändertes Bildseitenverhältnis hält die Synchronisierung automatisch an.
+- Maximale Helligkeit: gemeinsame Obergrenze, Standard 45 %.
+- Bildhelligkeit folgen: dunkle Szenen dimmen sanft bis 1 %. Ausgeschaltet bleibt die Obergrenze fest.
+- Übergänge: 150/350/700/1200 ms Glättung, keine garantierte Gesamtlatenz.
+- Farbstärke: 50–180 %, als Sättigung angewandt, ohne den Farbton unnötig zu verschieben.
+- LSC-Panels dazunehmen: nur nach vollständiger lokaler Einrichtung verfügbar, siehe [LSC.md](LSC.md).
 
-## Ruhige Farbübernahme
+Ohne Panels wird die ganze Auswahl ausgewertet. Mit Panels erhält **WiZ den oberen 65-%-Bereich**, die **Panelgruppe die unteren 45 %**. Eine kleine überlappende Zone verbindet beide Farbstimmungen. Die Panels liegen unter der Leinwand, die WiZ-Kette liefert das Licht rundum. Jede Zone berechnet ihren eigenen Akzent und ihre eigene Bildhelligkeit; eine separate Ansteuerung der sechs einzelnen Quadrate wird nicht behauptet.
 
-Der Helfer entzerrt die schräg sichtbare Leinwand, lässt einen kleinen Innenrand aus und mittelt ihre Bildfarben im linearen Farbraum. Sehr dunkle Pixel werden für die Farbrichtung ausgelassen, damit schwarze Bildbalken nicht alles grau machen. Die Bildhelligkeit wird über den gesamten Ausschnitt bestimmt. Belichtung und Weißabgleich der Webcam beeinflussen das Ergebnis; die Kameralösung ersetzt keine direkte digitale Bildabnahme vom Beamer.
+## Verbindungsverlust und Bedienung
 
-- **Maximale Helligkeit:** Obergrenze für die WiZ-Kette, Standard 45 %.
-- **Bildhelligkeit folgen:** dunkle Szenen dimmen sanft bis 1 %, ohne ständig aus-/einzuschalten. Ausgeschaltet bleibt die Helligkeit auf der Obergrenze und nur die Farbe folgt.
-- **Übergänge:** direkt (150 ms), ausgewogen (350 ms), weich (700 ms), sehr ruhig (1200 ms). Das sind Glättungszeiten, keine garantierten Gesamtlatenzen.
-- **Farbstärke:** weniger Farbe oder eine kräftigere Wiedergabe des Farbmittelwerts.
+Der Schalter stellt den gewünschten Zustand dar. **Kamera-, Analyse- oder Lampen-Ausfälle lassen ihn eingeschaltet.** „Verbindung wird wiederhergestellt“ erscheint; neue Versuche folgen mit begrenztem Abstand bis etwa acht Sekunden. Es werden nur frische Kamerabilder verarbeitet und keine alten Farbbefehle nachträglich abgespielt. Während einer Lücke bleibt die zuletzt bestätigte Lichtfarbe stehen. Bei zwei Zielen läuft das erreichbare Ziel weiter.
 
-Standard: höchstens **4 WiZ-Aktualisierungen pro Sekunde**, nie überlappende Schreibbefehle, kleine Änderungen werden ausgelassen. Der tatsächliche Takt hängt von Kamera, Bildauswertung und WLAN ab. Native Tests mit JPEG-Testbildern lagen nach Aufwärmen ungefähr bei 94–248 ms pro Auswertung; das ist kein Messwert der kompletten Mac-mini-/Kamera-/WiZ-Kette. Beim ersten Start kann die Auswertung einige Sekunden aufwärmen. „Bildauswertung … ms“ misst die Zeit seit Empfang des Kamerabilds bis zur Farbauswertung, ohne komplette Kamerabelichtung, Glättung und Lampenreaktion.
+Ein unverändertes Bild ist bei einem Filmstandbild normal und schaltet den Modus nicht mehr ab. Eine geänderte Kamera-Bildgeometrie hält Farbübertragung an, während der Schalter an bleibt: ausschalten, Ecken neu kalibrieren, speichern. Ein fehlender/veralteter Helfer bleibt entsprechend sichtbar, ohne still eine andere Auswertung zu verwenden.
 
-## Ein/Aus, manuelle Bedienung und Lichtautomatik
+- Ausschalten wartet laufende Befehle ab, gibt beide Ziele frei und stellt die vorher gelesenen Zustände bestmöglich wieder her. Eine fehlende Bestätigung wird angezeigt.
+- Manuelle WiZ-Bedienung oder manuelle Panel-Bedienung bei aktivem Zweizonenmodus beendet Ambilight. Der manuelle Befehl hat Vorrang.
+- Die Präsenzautomatik überspringt nur synchronisierte Ziele. Erkennung, Journal und Tapo-Regeln laufen weiter.
+- Browser schließen/neuladen ändert den Schalter nicht. **Nach einem vollständigen Backend-Neustart startet Ambilight weiterhin aus**; Kalibrierung, Farbauswahl und Weißabgleich bleiben erhalten.
 
-- **Einschalten:** nur ausdrücklich über den Schalter und nach gespeicherter Leinwandauswahl. Die WiZ-Kette wird bei Bedarf eingeschaltet.
-- **Ausschalten:** laufende Farbbefehle abwarten, vorherigen WiZ-Ein/Aus-, Farb-/Effekt- und Helligkeitszustand soweit gemeldet und bestätigt wiederherstellen. Netzwerkfehler bei der Wiederherstellung bleiben sichtbar.
-- **Manuelle WiZ-Änderung:** beendet Ambilight zuerst. Der neue manuelle Befehl hat Vorrang; der alte Zustand wird dabei nicht noch dazwischen wiederhergestellt.
-- **Präsenzautomatik:** überspringt während Ambilight ausschließlich die reservierte WiZ-Kette. Die Erkennung und Tapo-Regeln laufen weiter. Nach dem Beenden kann die bestehende WiZ-Präsenzregel bei der nächsten gültigen Erkennung wieder handeln.
-- **Kamera-/WiZ-Fehler:** veraltete Bilder, ein möglicherweise eingefrorener Stream oder fehlende Lampenbestätigung halten die Synchronisierung an; kein blindes Weitersenden. Ein erneuter Start erfolgt von Hand.
-- **Neustart:** Ambilight startet immer ausgeschaltet. Kalibrierung und Lichtgefühl bleiben gespeichert. Nach Verlassen der Browserseite läuft ein bewusst eingeschaltetes Ambilight auf dem Server weiter und kann von einem anderen freigegebenen Gerät ausgeschaltet werden.
+Standardmäßig höchstens vier Aktualisierungen/s, keine überlappenden Schreibbefehle je Gerät. Der tatsächliche Takt hängt von Kamera, Auswertung, WLAN und Lampen ab. Kein latenzfreier Betrieb wird behauptet. „Bildauswertung … ms“ ist die Zeit seit Kamerabildempfang bis Auswertung, ohne volle Belichtungs-, Glättungs- und Lampenlatenz.
 
-## Optionale .env-Werte
+## Kameravorschau und Speicherung
 
-```dotenv
-# Capability only: never automatically switches Ambilight on.
-AMBILIGHT_ENABLED=true
-# 1–5, default 4. Effective rate is limited by the camera and analysis.
-AMBILIGHT_FPS=4
-```
+Browseransichten laden jetzt vollständige JPEG-Einzelbilder mit wechselnder Bildrevision, bis zu zwei Bilder/s für Vorschauen und bis zu fünf Bilder/s im großen Kamerafenster. So bleiben beim Neuladen keine unbeendeten Browser-MJPEG-Verbindungen hängen. Laden, Fehler, Timeout und Hintergrund-/Vordergrundwechsel werden behandelt. Der bestehende MJPEG-Endpunkt bleibt kompatibel. Aufnahme und Erkennung verwenden unverändert die gemeinsame Kameraquelle und ihre bisherigen Bildraten; die Vorschau ändert keine Aufzeichnung.
 
-`AMBILIGHT_ENABLED=false` sperrt den Modus serverseitig. Bisherige .env-Dateien bleiben kompatibel; die Standardfreigabe erlaubt nur das bewusste Einschalten in der Oberfläche und übernimmt keine neue Kamera-/Lichtfreigabe. Der Bildstrom muss bereits wie oben eingerichtet sein. Keine frei wählbaren Kamera-URLs oder Lichtziele in der API.
+Einstellungen liegen mit Dateimodus 600 in `data/ambilight.json`; Demo getrennt in `data/demo-ambilight.json`. Ambilight speichert keine Kamera-/Video-/Tondateien und überträgt keine Bilder an Cloud-Dienste. Ein separat eingeschaltetes Anwesenheitsjournal bleibt unabhängig.
 
-## Datenschutz und Grenzen
+Optionale bestehende Werte: `AMBILIGHT_ENABLED=false` sperrt die Funktion serverseitig, `AMBILIGHT_FPS=1` bis `5` begrenzt den Takt. Keine frei wählbaren Kameraziele oder Light-Hosts aus dem Browser. Die bestehenden LAN-/Host-/Origin-/CSRF-Grenzen gelten weiter; Bildabrufe haben ein eigenes begrenztes Budget und verbrauchen nicht die Aktions-Anfragen.
 
-Ambilight selbst speichert keine Kamera-, Video- oder Tondateien, sendet keine Bilder an einen Cloud-Dienst und nutzt keine Gesichtserkennung. Es werden nur Leinwandfarben ausgewertet. Ein unabhängig eingeschaltetes Anwesenheitsjournal und dessen Aufzeichnungen bleiben unverändert; sein Schalter gilt weiterhin separat.
-
-Lokal/LAN/VPN, genaue Host-Freigaben, Origin- und CSRF-Prüfung gelten auch für Kalibrierung und Schalter. Start/Stop werden ohne Bilddaten protokolliert; einzelne Farbbefehle füllen das Aktionsprotokoll nicht. Eine globale mittlere Farbe gilt für die gesamte WiZ-Kette; eine zonenweise oder pixelgenaue Ansteuerung wird nicht behauptet.
-
-Technische Grundlage: [Apple Core Image](https://developer.apple.com/documentation/coreimage/cicontext) und [Apple Vision für Rechtecke](https://developer.apple.com/documentation/vision/vndetectrectanglesrequest).
+Technische Grundlage: [Apple Core Image](https://developer.apple.com/documentation/coreimage/cicontext), [Apple Vision](https://developer.apple.com/documentation/vision/vndetectrectanglesrequest), [TinyTuya](https://github.com/jasonacox/tinytuya).

@@ -32,9 +32,9 @@ test('synchronization controls WiZ only, caps initial brightness and restores th
 test('manual WiZ changes drain old work and release without restoring over the next command',async t=>{
  const f=fixture(t);await f.calibrate();await f.amb.control({enabled:true});await f.amb.stopForManual();assert.equal(f.calls.filter(c=>c[0]==='restore').length,0);assert.equal(f.amb.snapshot().active,false);f.advance();await f.amb.tick();assert.equal(f.calls.at(-1)[0],'release');
 });
-test('camera outages and image-format changes stop synchronization and release the WiZ reservation',async t=>{
- const f=fixture(t);await f.calibrate();await f.amb.control({enabled:true});f.sourceTime=1;f.advance();await f.amb.tick();await settle();assert.equal(f.amb.snapshot().phase,'fault');assert.equal(f.amb.snapshot().active,false);assert.ok(f.calls.some(c=>c[0]==='restore'));
- const g=fixture(t);await g.calibrate();await g.amb.control({enabled:true});g.sample={rgb:[10,20,30],luma:.1,coverage:1,width:720,height:1280};g.advance();await g.amb.tick();await settle();assert.equal(g.amb.snapshot().active,false);assert.match(g.amb.snapshot().message,/Bildformat/);
+test('camera outages and image-format changes keep the requested mode waiting without stale writes',async t=>{
+ const f=fixture(t);await f.calibrate();await f.amb.control({enabled:true});f.sourceTime=1;f.advance();await f.amb.tick();await settle();assert.equal(f.amb.snapshot().phase,'waiting');assert.equal(f.amb.snapshot().active,true);assert.equal(f.calls.some(c=>c[0]==='restore'),false);f.sourceTime=null;f.advance(9000);await f.amb.tick();assert.equal(f.amb.snapshot().phase,'active');
+ const g=fixture(t);await g.calibrate();await g.amb.control({enabled:true});g.sample={rgb:[10,20,30],luma:.1,coverage:1,width:720,height:1280};g.advance();await g.amb.tick();await settle();assert.equal(g.amb.snapshot().active,true);assert.equal(g.amb.snapshot().phase,'waiting');assert.match(g.amb.snapshot().message,/Bildformat/);
 });
 test('a stalled analysis result cannot write after manual stop; repeated frame timestamps do not deadlock the loop',async t=>{
  const f=fixture(t);await f.calibrate();await f.amb.control({enabled:true});f.sourceTime=100000;await f.amb.tick();await f.amb.tick();f.sourceTime=null;f.advance();await f.amb.tick();
@@ -45,8 +45,8 @@ test('bad calibration and corrupted/symlink stores fail without overwriting exis
  const file=path.join(f.root,'data/ambilight.json');fs.writeFileSync(file,'{broken');await f.restart();assert.equal(f.amb.snapshot().available,false);await assert.rejects(()=>f.calibrate());assert.equal(fs.readFileSync(file,'utf8'),'{broken');
  const g=fixture(t);await g.calibrate();await g.amb.close();const outside=path.join(g.root,'private.json');fs.writeFileSync(outside,'PRIVATE');fs.unlinkSync(path.join(g.root,'data/ambilight.json'));fs.symlinkSync(outside,path.join(g.root,'data/ambilight.json'));await g.restart();assert.equal(g.amb.snapshot().available,false);assert.equal(fs.readFileSync(outside,'utf8'),'PRIVATE');
 });
-test('native failures return a visible fault and a failed restore still releases WiZ',async t=>{
- const f=fixture(t);await f.calibrate();await f.amb.control({enabled:true});f.failed=new ServiceError('WiZ nicht erreichbar.',504);f.sample={rgb:[255,5,5],luma:1,coverage:1,width:1280,height:720};f.advance(1000);await f.amb.tick();await settle();assert.equal(f.amb.snapshot().active,false);assert.equal(f.amb.snapshot().phase,'fault');assert.match(f.amb.snapshot().message,/nicht bestätigt/);assert.equal(f.calls.at(-1)[0],'release');
+test('unconfirmed writes keep synchronization enabled and a failed manual restore still releases WiZ',async t=>{
+ const f=fixture(t);await f.calibrate();await f.amb.control({enabled:true});f.failed=new ServiceError('WiZ nicht erreichbar.',504);f.sample={rgb:[255,5,5],luma:1,coverage:1,width:1280,height:720};f.advance(1000);await f.amb.tick();await settle();assert.equal(f.amb.snapshot().active,true);assert.equal(f.amb.snapshot().phase,'waiting');assert.match(f.amb.snapshot().message,/nicht erreichbar/);await f.amb.control({enabled:false});assert.equal(f.amb.snapshot().phase,'fault');assert.match(f.amb.snapshot().message,/nicht vollständig bestätigt/);assert.equal(f.calls.at(-1)[0],'release');
 });
 test('fast WiZ path is reserved, ACK-based, bounded and separate from Tapo/manual controls',async()=>{
  let at=100000,tapoCalls=0;const writes=[];const c={...makeConfig(),devicesEnabled:true,devicesActions:true,tapoUsername:'fake',tapoPassword:'fake'};
@@ -65,10 +65,11 @@ test('Ambilight routes share LAN/Host/Origin/CSRF guards, reject arbitrary sourc
  assert.equal((await post('/api/ambilight/control',{enabled:true},{'Content-Type':'application/json'})).status,403);assert.equal((await post('/api/ambilight/control',{enabled:true},{...headers,Origin:'http://evil.invalid'})).status,403);
  for(const value of [{enabled:true,target:'tapo'},{enabled:'true'},null,[]])assert.equal((await post('/api/ambilight/control',value)).status,400);
  assert.equal((await post('/api/ambilight/settings',{...ambilightSettings(),roi:PHOTO_SCREEN.map(p=>({...p})),frameAspect:960/540})).status,200);
+ r=await post('/api/ambilight/white',{});assert.equal(r.status,200);assert.ok((await r.json()).settings.whiteBalance.some(v=>v!==1));assert.equal((await post('/api/ambilight/white',{source:'tablet'})).status,400);
  r=await post('/api/ambilight/detect',{});assert.equal(r.status,200);assert.ok((await r.json()).candidates.every(c=>validScreen(c.roi)));
  for(let i=0;i<30;i++){r=await post('/api/ambilight/control',{enabled:true});if(r.status===200)break;await new Promise(r=>setTimeout(r,150));}assert.equal(r.status,200);assert.equal((await r.json()).active,true);
  await fetch(base+'/api/devices');r=await post('/api/devices/control',{id:'tapo',on:false});assert.equal(r.status,200);assert.equal((await(await fetch(base+'/api/ambilight')).json()).active,true);
- r=await post('/api/devices/control',{id:'wiz',on:false});assert.equal(r.status,200);assert.equal((await(await fetch(base+'/api/ambilight')).json()).active,false);assert.equal((await fetch(base+'/data/demo-ambilight.json')).status,404);assert.equal((await fetch(base+'/server/ambilight.mjs')).status,404);
+ r=await post('/api/devices/control',{id:'wiz',on:false});assert.equal(r.status,200);assert.equal((await(await fetch(base+'/api/ambilight')).json()).active,false);await post('/api/ambilight/settings',{...ambilightSettings(),roi:PHOTO_SCREEN.map(p=>({...p})),frameAspect:960/540,panels:true});r=await post('/api/ambilight/control',{enabled:true});assert.equal(r.status,200);assert.equal((await r.json()).targets.length,2);assert.equal((await post('/api/ambilight/white',{})).status,409);r=await post('/api/devices/control',{id:'lsc',on:false});assert.equal(r.status,200);assert.equal((await(await fetch(base+'/api/ambilight')).json()).active,false);assert.equal((await fetch(base+'/data/demo-ambilight.json')).status,404);assert.equal((await fetch(base+'/server/ambilight.mjs')).status,404);
 });
 
 test('concurrent screen detection cannot cancel another request or race calibration/start',async t=>{

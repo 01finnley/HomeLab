@@ -1,10 +1,11 @@
+import {setCameraImage} from './camera-feed.mjs';
 import {cameraDefinitions,validateCameras,cameraStatus,playbackDelay} from './camera-model.mjs';
 import {placeNodeLabel} from './live-data.mjs';
 export function createCameraPanel({changed=()=>{},notice=()=>{}}={}){
  const $=id=>document.getElementById(id),dialog=$('camera-dialog'),stage=$('camera-image'),portals=new Map();
  let report=null,received=0,timer=null,active=false,room=true,selected='tablet',delay=0,paused=false,pauseAt=null,dead=false,loading=false,previews=innerWidth>=700,tab='lights',lastFailed=false;
  const current=()=>report?.cameras.find(c=>c.id===selected),serverNow=()=>Number.isFinite(report?.generatedAt)?report.generatedAt+(Date.now()-received):Date.now();
- const setImage=(img,url)=>{if(img.getAttribute('src')===url)return;img.removeAttribute('data-failed');if(url)img.src=url;else img.removeAttribute('src');};
+ const setImage=(img,url)=>setCameraImage(img,url,{interval:img===stage?200:500});
  for(const d of cameraDefinitions){
   const button=document.createElement('button');button.className='camera-select';button.type='button';button.setAttribute('aria-label',d.label+' öffnen');button.innerHTML='<i aria-hidden="true">▣</i><span><strong></strong><small></small></span><b aria-hidden="true">↗</b>';button.querySelector('strong').textContent=d.label;button.addEventListener('click',()=>open(d.id));$('camera-list').append(button);
   const portal=document.createElement('button');portal.className='camera-portal';portal.type='button';portal.setAttribute('aria-label',d.label+' Livebild öffnen');const img=document.createElement('img');img.alt='Live-Vorschau '+d.label;const label=document.createElement('span');label.className='camera-portal-label';const title=document.createElement('span'),badge=document.createElement('small');title.textContent=d.short;label.append(title,badge);portal.append(img,label);$('camera-portals').append(portal);portal.addEventListener('click',()=>open(d.id));img.onerror=()=>img.dataset.failed='true';

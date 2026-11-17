@@ -3,6 +3,7 @@ export const ROOM_TOUR_SECONDS=104;
 const keys=[
  {eye:[470,390,470],target:[0,-12,0],focus:'wiz'},
  {eye:[315,185,185],target:[-85,-75,5],focus:'wiz'},
+ {eye:[125,75,30],target:[-124,-75,0],focus:'lsc'},
  {eye:[110,94,58],target:[-22,53,-5],focus:'tapo'},
  {eye:[122,78,-32],target:[-15,-28,152],focus:'tapo'},
  {eye:[250,205,-65],target:[38,-66,-121],focus:'wiz'},

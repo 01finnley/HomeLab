@@ -1,6 +1,6 @@
 import {buildRoomModel,roomAnchors,roomCameraAnchors} from './room-model.mjs';
 import {random,hash} from './live-data.mjs';
-const positions={wiz:{x:-95,y:-125,z:48,radius:130},hue:{x:100,y:140,z:-55,radius:135},tapo:{x:105,y:6,z:125,radius:48}};
+const positions={lsc:{x:-125,y:0,z:-30,radius:75},wiz:{x:-95,y:-125,z:48,radius:130},hue:{x:100,y:140,z:-55,radius:135},tapo:{x:105,y:6,z:125,radius:48}};
 // An abstract light installation: no walls, floor plan, or inferred room dimensions.
 function abstractDevicesGeometry(nodes,{count=8000}={}){
  const entities=nodes.map(n=>({...n,...positions[n.deviceID]})),points=[],lines=[],rng=random(24062024);
@@ -11,7 +11,7 @@ function abstractDevicesGeometry(nodes,{count=8000}={}){
   if(n.deviceID==='wiz'){
    for(let band=0;band<3;band++)for(let i=0;i<480;i++){const a=i/480*Math.PI*2,r=197+band*6,p=[n.x+Math.cos(a)*r,n.y+Math.sin(a)*22+Math.sin(a*3+band)*5,n.z+Math.sin(a)*92];point(p,color,band===1?5.2:2.4,intensity*(band===1?.95:.38));if(i%3===0){const b=(i+3)/480*Math.PI*2;segment(p,[n.x+Math.cos(b)*r,n.y+Math.sin(b)*22+Math.sin(b*3+band)*5,n.z+Math.sin(b)*92],color.map(x=>x*intensity*.8),i/480);}}
    for(let i=0;i<Math.min(900,count*.12);i++){const a=rand()*Math.PI*2,r=185+rand()*40;point([n.x+Math.cos(a)*r,n.y+(rand()-.5)*20,n.z+Math.sin(a)*85],color,2+rand()*7,intensity*.14);}
-  }else if(n.deviceID==='hue'){
+  }else if(n.deviceID==='lsc'){for(let j=0;j<6;j++){const x=n.x+(j-2.5)*24;for(let k=0;k<80;k++)point([x+(rand()-.5)*19,n.y+(rand()-.5)*19,n.z],color,2+rand()*3,intensity*.65);point([x,n.y,n.z],color,50,intensity*.28);}}else if(n.deviceID==='hue'){
    const amount=Math.min(2000,Math.floor(count*.24));for(let i=0;i<amount;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*145,p=[n.x+Math.cos(a)*r,n.y+Math.sin(a)*r*.27+Math.sin(r*.045)*14,n.z+(rand()-.5)*90];point(p,color,7+rand()*23,n.light?intensity*.06:.085);}
    for(let i=0;i<120;i++){const a=i/120*Math.PI*2,b=(i+1)/120*Math.PI*2;segment([n.x+Math.cos(a)*151,n.y+Math.sin(a)*38,n.z-12],[n.x+Math.cos(b)*151,n.y+Math.sin(b)*38,n.z-12],[.25,.29,.36],i/120);}
   }else{

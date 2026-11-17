@@ -72,6 +72,11 @@ export function makeConfig(env = {}, root = process.cwd(), demo = false) {
   const observerPath=key=>!demo&&env[key]?path.resolve(root,env[key]):null;
   const deviceHost=(key,fallback)=>{const host=env[key]||fallback;if(!allowedIP(host,['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']))throw new Error(key+' muss eine private LAN-IPv4-Adresse sein.');return host;};
   const devicesConfig={devicesEnabled:demo||(env.DEVICES_ENABLED?bool('DEVICES_ENABLED'):true),devicesActions:demo||bool('DEVICES_ACTIONS_ENABLED'),wizHost:deviceHost('WIZ_HOST','10.0.10.19'),tapoHost:deviceHost('TAPO_HOST','10.0.10.39'),tapoPython:path.resolve(root,env.TAPO_PYTHON||'.venv-tapo/bin/python'),tapoUsername:demo?'':secret(env,'TAPO_USERNAME',root),tapoPassword:demo?'':secret(env,'TAPO_PASSWORD',root)};
+  const lscKey=demo?'':secret(env,'LSC_LOCAL_KEY',root),lscID=demo?'':(env.LSC_DEVICE_ID||'');
+  if(lscKey&&Buffer.byteLength(lscKey)!==16)throw Error('LSC_LOCAL_KEY muss genau 16 Bytes lang sein.');
+  if(lscID&&!/^[A-Za-z0-9_-]{4,128}$/.test(lscID))throw Error('LSC_DEVICE_ID: VirtualID prüfen.');
+  const lscVersion=env.LSC_VERSION||'3.3';if(!['3.3','3.4','3.5'].includes(lscVersion))throw Error('LSC_VERSION: 3.3, 3.4 oder 3.5 wählen.');
+  Object.assign(devicesConfig,{lscEnabled:demo||bool('LSC_ENABLED'),lscHost:env.LSC_HOST?deviceHost('LSC_HOST',''):null,lscDeviceID:lscID,lscLocalKey:lscKey,lscVersion,lscPython:path.resolve(root,env.LSC_PYTHON||'.venv-lsc/bin/python')});
   const presenceURL=env.PRESENCE_CAMERA_URL||'http://10.0.10.33:2971/camera/stream';cameraURL(presenceURL);
   const presenceTargets=(env.PRESENCE_TARGETS||'wiz,tapo').split(',').map(x=>x.trim());
   if(!presenceTargets.length||presenceTargets.some(x=>!['wiz','tapo'].includes(x))||new Set(presenceTargets).size!==presenceTargets.length)throw Error('PRESENCE_TARGETS: wiz,tapo oder eines davon wählen.');
