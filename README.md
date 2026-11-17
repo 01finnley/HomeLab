@@ -1,4 +1,54 @@
-# iDrac_management_v0.3 · Liquid Glass
+# iDrac_management v0.4 · Liquid Glass Workspace
+
+Vollständige lokale Web-App für deinen Mac mini M1, Dell PowerEdge R720 / iDRAC7 und Proxmox VE. Node.js 22 oder neuer, keine zusätzlichen npm-Abhängigkeiten, kein Build. Vorhandene `.env`, CA-Datei und `services.json` bleiben kompatibel.
+
+## Schnellstart / Update
+
+1. Alten Server beenden und das neue ZIP in einen eigenen Ordner entpacken.
+2. Deine **vorhandene `.env`**, die **CA-Datei** und bei Verwendung `services.json` in den neuen Projektordner kopieren. Relative Dateipfade beziehen sich auf den Projektordner. Absolute Pfade bei Bedarf anpassen.
+3. Im Projektordner: `chmod 600 .env`, anschließend `npm start`.
+4. Auf dem Mac: `http://127.0.0.1:3100`. Die Handy-/iPad-Adresse bleibt die freigegebene LAN-IP des Mac mini mit Port 3100.
+
+Ohne Geräte oder Zugangsdaten ausprobieren: `npm run demo`. Stoppen mit Strg+C. VS Code: den entpackten Projektordner öffnen und die enthaltenen Startaufgaben verwenden. **VS Code Live Server reicht für diese App nicht**, weil IPMI und Proxmox ausschließlich über das Node-Backend angesprochen werden.
+
+## Neu in v0.4
+
+| Bereich | Funktionen |
+| --- | --- |
+| Start | Logo im Mittelpunkt, echte Startphasen, Oberfläche bis zur vollständigen ersten Statusantwort verborgen, Fehleransicht mit erneutem Versuch. Bei einem nicht erreichbaren Gerät erscheinen die verfügbaren Daten samt Hinweis. Direkte Gast-Links laden auch die erste Detailantwort vor dem Anzeigen. |
+| Glass | Dunkle, mehrschichtige Glasflächen, Lichtkanten, Tiefenwirkung, schwebende Navigation und Dialoge; solide Alternative und Rücksicht auf reduzierte Bewegung / Transparenz. |
+| Monitor | CPU, RAM, Leistungsaufnahme und Einlasstemperatur als Diagramme, 15 Minuten / 1 Stunde / alle vorhandenen Messpunkte, Spitzenwerte und CSV-Export. |
+| Energie | Näherung aus zusammenhängenden Leistungsmessungen, erfasste Messzeit, mittlere Leistung, Kosten mit eigenem Strompreis. Lücken und lange Abstände werden ausgelassen. |
+| Hinweiszentrum | Verbindungsprobleme, iDRAC-Sensorwarnungen, CPU-, RAM-, Storage- und Temperaturschwellen sowie Gast-Sperren. Glocke in der Kopfzeile. |
+| Schnellsuche | Seiten, Gäste nach Name/ID/Node und Werkzeuge per Suche; ⌘K / Strg+K, Pfeiltasten und Enter. Keine direkten Power-Aktionen in der Suche. |
+| Dienste | Kachel- oder kompakte Listenansicht, bestehende Suche/Filter/Sortierung/Favoriten, komplette Gast-Details und Konsolenlinks. |
+| Gast-Notizen | Eigene Notizen pro VM/Container, Entwürfe bleiben bei Live-Aktualisierungen erhalten. Explizit speichern; leere Notiz speichern entfernt sie. IP-Adressen lassen sich kopieren bzw. markieren. |
+| Hardware | Sensor-Suche, Filter nach Temperatur / Lüftern / Leistung / Warnungen und Sensor-CSV. |
+| Aktivitäten | Beobachtete Verbindungs-, Server-Power- und Gast-Statuswechsel während der Nutzung; bestehendes serverseitiges Aktionsprotokoll und SEL bleiben erhalten. |
+| Werkzeuge | Live-Abfragen pausieren/fortsetzen, manuell aktualisieren, unterstütztes Desktop-Vollbild, lokale Einstellungen und Notizen sichern/einlesen. |
+
+### Was wo gespeichert wird
+
+- **Mac / Backend:** `.env`, CA, optionale Secret-Dateien, `services.json`, geschütztes Aktionsprotokoll unter `logs/`.
+- **Backend-Arbeitsspeicher:** bis zu 240 Statusmesspunkte. Nach einem Neustart beginnt ein neuer Verlauf. Bei 15 Sekunden Abfrageintervall entspricht das ungefähr einer Stunde.
+- **Dieser Browser:** Favoriten, Glas-/Listenansicht, Hinweisschwellen, Strompreis, gespeicherte Gast-Notizen. Gleiche Browser-Adresse wie zuvor erhält die bisherigen Favoriten. Ein anderer Hostname, Port oder ein anderes Gerät hat einen eigenen Speicher.
+- **Nur diese geöffnete Seite:** pausierte Live-Abfrage, noch nicht gespeicherte Notiz-/Einstellungsentwürfe und bis zu 50 beobachtete Statuswechsel.
+
+Es gibt keinen Hintergrunddienst für permanente Messaufzeichnung oder Push-Benachrichtigungen. Neue Messpunkte entstehen bei Statusanfragen, höchstens einmal pro Abfrageintervall. Der Browser pausiert automatische Anfragen im Hintergrund. Messzeitlücken werden im Monitor berücksichtigt. Die Energieanzeige ist eine Näherung aus IPMI-Sensorwerten, kein geeichter Stromzähler oder vollständiger Tagesverbrauch. Der Strompreis ist eine lokale Rechenvorgabe (Standard 0,35 €/kWh), kein abgerufener Tarif.
+
+Beim Pausieren der automatischen Abfrage wird die Steuerung in dieser Oberfläche gesperrt. Eine manuelle Abfrage ist weiter möglich. Fortsetzen aktiviert regelmäßige Abfragen und aktualisiert sofort. Die bisherige serverseitige Freigabe in `.env`, Bestätigungsphrase, Ablaufzeit, Einmalverwendung und Aktionssperren gelten unverändert.
+
+Browser-Sicherungen enthalten lokale VM-Notizen und Gerätebezeichnungen. Bewahre sie entsprechend auf. Keine Passwörter oder Tokens in Notizen oder Service-URLs eintragen. Das Einlesen ersetzt die vorhandenen lokalen Einstellungen; vorher bei Bedarf eine Sicherung herunterladen.
+
+### Start und Fehlerverhalten
+
+Der Ladebildschirm wartet auf die Startkonfiguration, das Logo und die erste abgeschlossene Geräteabfrage. Es gibt keine künstliche Mindestwartezeit und keinen erfundenen Prozentbalken. IPMI-/API-Abfragen haben Zeitlimits. Ein Gerät kann fehlschlagen, während das andere nutzbar bleibt. Wenn das Backend selbst nicht antwortet oder ungültige Daten liefert, bleibt die Startansicht mit Fehlermeldung und Schaltfläche „Erneut versuchen“ sichtbar. Spätere Verbindungsfehler behalten die letzten Werte mit Kennzeichnung und gesperrter Steuerung bei.
+
+Die Glasoptik ist eine Umsetzung mit Web-Techniken; sie verwendet kein natives Apple-Framework. Aktuelle Safari-, Chromium- und Firefox-Versionen verwenden die jeweils unterstützten CSS-Effekte. „Weniger Transparenz“ ist unter Verbindungen umschaltbar. Systemvorgaben für Bewegung, Kontrast und Transparenz werden berücksichtigt, soweit der Browser sie bereitstellt.
+
+Die Konsole öffnet weiterhin die native Proxmox-Konsole in einem eigenen Tab. Dort bei Bedarf mit einem Benutzer mit `VM.Console` anmelden. Der Backend-API-Token ersetzt diesen Browser-Login nicht.
+
+## Einrichtung und Betrieb im Detail
 
 Private Web-App für Dell PowerEdge R720 / iDRAC7 unter 10.0.10.150 und Proxmox VE unter https://10.0.10.100:8006. Der Node.js-Backendserver läuft auf dem Mac mini M1, die responsive Oberfläche im Browser auf Mac, iPad und Handy. Keine npm-Laufzeitabhängigkeiten, externen Fonts, CDN oder Cloud-Verbindung.
 
@@ -35,7 +85,7 @@ Unter **Verbindungen → Darstellung** kannst du zwischen Liquid Glass und Wenig
 - Lokales Audit-Protokoll und Diagnose-Download ohne Dashboard-Secrets oder CSRF-Token. Die Diagnose enthält lokale Netzwerk-/Hardwaredaten; vor dem Weitergeben prüfen.
 - LAN-/VPN-Schutz, serverseitige Secrets, Demo, Web-App-Manifest/Icons und Mac-Startskripte.
 
-Alle Funktionen aus 0.2 bleiben erhalten. Keine VM-Löschung, Migration, Snapshot-Wiederherstellung, Lüftermanipulation oder Firmware-Änderungen. Konfiguration und Snapshots sind lesend. Aus Gastkonfigurationen werden nur ausgewählte Felder übertragen: keine Cloud-Init-Passwörter, SSH-Schlüssel oder freien Startargumente.
+Alle Funktionen aus 0.3 bleiben erhalten. Keine VM-Löschung, Migration, Snapshot-Wiederherstellung, Lüftermanipulation oder Firmware-Änderungen. Konfiguration und Snapshots sind lesend. Aus Gastkonfigurationen werden nur ausgewählte Felder übertragen: keine Cloud-Init-Passwörter, SSH-Schlüssel oder freien Startargumente.
 
 ## iDRAC-Aktionen
 
@@ -101,7 +151,7 @@ Kein zusätzlicher UI-Login: Jeder zugelassene LAN-/VPN-Teilnehmer kann lesen un
 - .env und separate Secret-Dateien benötigen chmod 600. IDRAC_PASSWORD_FILE und PVE_TOKEN_SECRET_FILE haben Vorrang; sie enthalten nur das jeweilige Secret. Relative Pfade beziehen sich auf den Projektordner. Prozess-Umgebungsvariablen überschreiben .env-Werte.
 - .env verwendet KEY=value mit optionalen äußeren Anführungszeichen; keine Variablenexpansion, Inline-Kommentare oder Escape-Verarbeitung.
 - Nur fest freigegebene öffentliche Dateien werden ausgeliefert; keine .env, Serverdateien, services.json oder Logs.
-- CSP, Frame-Sperre, nosniff und bereinigte Fehler. Im Browser werden nur Favoriten/Darstellung gespeichert, keine Zugangsdaten.
+- CSP, Frame-Sperre, nosniff und bereinigte Fehler. Im Browser werden nur die beschriebenen lokalen Einstellungen, Favoriten und Notizen gespeichert, keine Dashboard-Zugangsdaten.
 - Audit in logs/audit.jsonl, chmod 600, Rotation bei ca. 1 MB mit einer Vorversion. Enthält Zeit, IP, Ziel und Ergebnis, keine Dashboard-Secrets. Intent wird vor dem Befehl gespeichert; bei Audit-Schreibfehler wird dieser nicht gesendet. Kein manipulationssicheres Mehrbenutzer-Audit.
 
 Der eingebaute Server verwendet HTTP. Zugangsdaten zu iDRAC/Proxmox bleiben serverseitig, aber LAN-HTTP-Dashboarddaten und Steuerung sind unverschlüsselt. Für nicht vertrauenswürdiges WLAN VPN oder korrekt eingerichtetes HTTPS-Frontend verwenden. Bei Reverse-Proxy Backend an Loopback halten und Clientzugriff am Proxy mit Firewall/VPN-ACLs begrenzen. Der Server sieht den Proxy als Client; die CIDR-Prüfung unterscheidet dort keine externen Teilnehmer mehr. Original-Host/Origin konsistent weiterreichen und dessen host:port ausdrücklich freigeben.

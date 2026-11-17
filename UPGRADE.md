@@ -1,16 +1,17 @@
-# Auf Version 0.3 mit Liquid Glass wechseln
+# Update auf v0.4
 
-1. Den bisherigen Backendserver mit Ctrl+C beenden.
-2. Die ZIP in einen neuen Ordner entpacken.
-3. Deine bisherige .env in den neuen Projektordner kopieren und chmod 600 .env ausführen.
-4. Die Proxmox-CA wieder am unter PVE_CA_FILE konfigurierten Pfad ablegen. Bei certs/pve-root-ca.pem den Unterordner certs übernehmen. Absolute Dateipfade können bleiben. Dasselbe gilt für separate Secret-Dateien.
-5. Falls vorhanden, services.json übernehmen.
-6. Im neuen Ordner npm start ausführen und die Browserseite neu laden. Kein npm install erforderlich.
+1. Aktuelles Projekt und lokale Konfiguration sichern. Alten Node-Server mit Strg+C stoppen; bei Autostart den bestehenden Dienst anhalten.
+2. `iDrac_management_v0.4.zip` vollständig in einen neuen Ordner entpacken. Den gesamten neuen Projektordner in VS Code öffnen.
+3. `.env` aus deinem bisherigen Projekt übernehmen. **Keine neuen Pflichtvariablen.** Nicht die Beispiel-Datei über deine funktionierende Konfiguration kopieren.
+4. Deine CA-Datei (z. B. `pve-root-ca.pem`), optionale Secret-Dateien und `services.json` an dieselben relativen Pfade im neuen Projekt kopieren. Bei absoluten Pfaden deren Gültigkeit prüfen. `.env` und Secret-Dateien müssen nur für deinen Benutzer lesbar sein: `chmod 600 .env`.
+5. Bei Bedarf `logs/` aus der alten Version übernehmen, um das Aktionsprotokoll zu behalten. Das ZIP enthält keine Betriebslogs.
+6. Im neuen Projektordner `npm start`. Aufrufen: `http://127.0.0.1:3100`. Browser neu laden, bei alten Darstellungsresten einmal ohne Cache.
+7. Bei LaunchAgent-Autostart den hinterlegten Projektpfad auf den neuen Ordner anpassen und den Dienst mit den vorhandenen Startanweisungen neu laden. Sonst kann weiter die alte Version laufen.
 
-Alle bestehenden Funktionen und Zugangsdaten bleiben verwendbar. Es sind keine neuen .env-Einträge nötig. Die .env.example ist ausschließlich eine Vorlage und soll deine funktionierende .env nicht ersetzen. Bei Verwendung des optionalen LaunchAgent dessen Projektpfad aktualisieren.
+Es gibt keine Datenbankmigration und keine Paketinstallation. Node.js >=22 und das bereits eingerichtete ipmitool genügen.
 
-## Darstellung
+Browser-Einstellungen bleiben bei derselben Adresse und demselben Browser erhalten. Ein Wechsel von `localhost` zu `127.0.0.1`, eine andere LAN-IP oder ein anderer Port erzeugt einen anderen Browser-Speicher. Über Verbindungen → „Notizen & Einstellungen sichern“ / „Sicherung einlesen“ kannst du lokale Daten zwischen Geräten übertragen.
 
-Liquid Glass ist standardmäßig aktiv. Unter Verbindungen → Darstellung kann Weniger Transparenz gewählt werden. Diese Präferenz wird mit deinen Favoriten im gleichen Browserprofil gespeichert. Systemvorgaben für reduzierte Bewegung/Transparenz und mehr Kontrast werden bei Browserunterstützung berücksichtigt. Ohne Hintergrundunschärfe-Unterstützung gibt es deckende Flächen.
+Neu: Monitor, Hinweiszentrum, Schnellsuche (⌘K/Strg+K), Sensorfilter/Export, Listenansicht, Gast-Notizen, lokale Sicherungen, Abfragepause und beobachtete Statuswechsel. Bestehende Steuerung und Schutzmaßnahmen bleiben erhalten.
 
-Die Glasoptik ist eine CSS-Umsetzung für den Browser, keine native Apple-Komponente. Keine Offline-Steuerung; der Node.js-Backendserver muss erreichbar bleiben. Web-Konsole, Gast-Steuerung und alle LAN-/VPN-Schutzmechanismen sind weiterhin enthalten.
+Nach Backend-Neustart beginnt der Verlauf neu. Gespeicherte Notizen und Einstellungen bleiben im Browser. Konsole weiterhin über Proxmox-Browseranmeldung mit VM.Console.

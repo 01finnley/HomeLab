@@ -190,3 +190,12 @@ test('manifest and all app icons are served with correct MIME and every declared
   for(const icon of manifest.icons){const res=await fetch(f.base+icon.src);assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),'image/png');const bytes=new Uint8Array(await res.arrayBuffer());assert.equal(bytes[0],137);}
  }finally{await f.close();}
 });
+
+test('startup is present in first HTML, shell starts hidden and every client module has JavaScript MIME',async()=>{
+ for(const filename of ['index.html','boot.js','app.js','startup.mjs','insights.mjs'])fs.copyFileSync(new URL('../public/'+filename,import.meta.url),path.join(root,'public',filename));
+ const f=await fixture();
+ try{
+  const html=await (await fetch(f.base)).text();assert.match(html,/id="startup"/);assert.match(html,/id="app-shell" hidden inert/);assert.match(html,/src="\/boot.js" type="module"/);
+  for(const route of ['/boot.js','/app.js','/startup.mjs','/insights.mjs']){const res=await fetch(f.base+route);assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/text\/javascript/);}
+ }finally{await f.close();}
+});
