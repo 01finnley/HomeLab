@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "Dashboard starten",
+      "program": "${workspaceFolder}/server/index.mjs",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "Demo ohne Hardware",
+      "program": "${workspaceFolder}/server/index.mjs",
+      "args": [
+        "--demo"
+      ],
+      "console": "integratedTerminal"
+    }
+  ]
+}
